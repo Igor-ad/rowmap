@@ -1,0 +1,46 @@
+[
+    {
+        "id": 1,
+        "name": "Anna",
+        "posts": [
+            {
+                "id": 1,
+                "userId": 1,
+                "title": "first",
+                "author": {
+                    "id": 1,
+                    "name": "Anna"
+                }
+            },
+            {
+                "id": 2,
+                "userId": 1,
+                "title": "second",
+                "author": {
+                    "id": 1,
+                    "name": "Anna"
+                }
+            }
+        ]
+    },
+    {
+        "id": 2,
+        "name": "Boris",
+        "posts": [
+            {
+                "id": 3,
+                "userId": 2,
+                "title": "third",
+                "author": {
+                    "id": 2,
+                    "name": "Boris"
+                }
+            }
+        ]
+    },
+    {
+        "id": 3,
+        "name": "Clara",
+        "posts": []
+    }
+]
