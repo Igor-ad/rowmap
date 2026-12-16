@@ -1,0 +1,60 @@
+# Test environment only: no ports are published and the data is not kept.
+#   docker compose up php            starts PHP, MySQL and PostgreSQL, runs the tests and shows the result
+#   docker compose exec php composer test   runs them again (or test:integration for the servers only)
+#   docker compose down              stops and removes everything
+name: rowmap-tests
+
+services:
+  php:
+    build:
+      context: ./docker
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.4}
+    working_dir: /app
+    volumes:
+      - .:/app
+      - vendor:/app/vendor
+    environment:
+      MYSQL_DSN: "mysql:host=mysql;dbname=query_builder_test;charset=utf8mb4"
+      MYSQL_USER: root
+      PGSQL_DSN: "pgsql:host=postgres;dbname=query_builder_test"
+      PGSQL_USER: postgres
+    depends_on:
+      mysql:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    # At the start the container installs the dependencies and runs the tests (the result is in the log), then it
+    # keeps running until "docker compose down": more commands are run in it with "docker compose exec php ..."
+    init: true
+    stop_grace_period: 1s
+    command: sh -c "composer install --no-interaction && composer test; touch /tmp/started; exec sleep infinity"
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/started"]
+      interval: 2s
+      retries: 150
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: query_builder_test
+    tmpfs: /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 40
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: query_builder_test
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      retries: 40
+
+volumes:
+  vendor:

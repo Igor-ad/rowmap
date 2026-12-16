@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="vendor/autoload.php" colors="true" cacheDirectory=".phpunit.cache"
+         displayDetailsOnTestsThatTriggerDeprecations="true" displayDetailsOnTestsThatTriggerWarnings="true">
+    <testsuites>
+        <!-- No database at all -->
+        <testsuite name="unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <!-- SQLite in memory (pdo_sqlite), no server needed -->
+        <testsuite name="feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+        <!-- The same queries on SQLite, MySQL and PostgreSQL; the servers are used when MYSQL_DSN, PGSQL_DSN are set -->
+        <testsuite name="integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>src</directory>
+        </include>
+    </source>
+</phpunit>

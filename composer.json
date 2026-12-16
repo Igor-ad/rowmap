@@ -1,0 +1,70 @@
+{
+    "name": "autodoctor/rowmap",
+    "description": "Rowmap: a small data mapper over PDO with a query builder, repositories, eager loading of relations and pagination, for simple API projects without a framework ORM",
+    "keywords": [
+        "query-builder",
+        "pdo",
+        "orm",
+        "repository",
+        "data-mapper",
+        "api",
+        "eager-loading",
+        "pagination",
+        "mysql",
+        "sqlite",
+        "postgresql"
+    ],
+    "type": "library",
+    "homepage": "https://github.com/Igor-ad/rowmap",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Igor",
+            "email": "igor@autodoctor.od.ua"
+        }
+    ],
+    "require": {
+        "php": ">=8.4",
+        "ext-pdo": "*"
+    },
+    "require-dev": {
+        "ext-pdo_sqlite": "*",
+        "phpunit/phpunit": "^10.5 || ^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Autodoctor\\Rowmap\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Autodoctor\\Rowmap\\Examples\\": "examples/",
+            "Autodoctor\\Rowmap\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "@php vendor/bin/phpunit",
+        "test:unit": "@php vendor/bin/phpunit --testsuite unit",
+        "test:feature": "@php vendor/bin/phpunit --testsuite feature",
+        "test:integration": "@php vendor/bin/phpunit --testsuite integration",
+        "coverage-html": "@php vendor/bin/phpunit -c phpunit.xml --coverage-html public/coverage",
+        "coverage-text": "@php vendor/bin/phpunit -c phpunit.xml --coverage-text"
+    },
+    "support": {
+        "issues": "https://github.com/Igor-ad/rowmap/issues",
+        "source": "https://github.com/Igor-ad/rowmap"
+    },
+    "suggest": {
+        "ext-pdo_mysql": "To use MySQL",
+        "ext-pdo_pgsql": "To use PostgreSQL",
+        "ext-pdo_sqlite": "To use SQLite"
+    },
+    "scripts-descriptions": {
+        "test": "Runs all the tests (the servers are used when MYSQL_DSN and PGSQL_DSN are set)",
+        "test:unit": "Runs the unit tests: no database, no Docker",
+        "test:feature": "Runs the feature tests on SQLite in memory: no server, no Docker",
+        "test:integration": "Runs the integration tests: SQLite, and MySQL and PostgreSQL when MYSQL_DSN and PGSQL_DSN are set",
+        "coverage-html": "Runs the tests with an HTML coverage report in public/coverage (needs pcov or Xdebug)",
+        "coverage-text": "Runs the tests with a coverage summary in the console (needs pcov or Xdebug)"
+    }
+}

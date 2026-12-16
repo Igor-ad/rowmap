@@ -1,0 +1,6 @@
+/vendor/
+/.idea/
+/.phpunit.cache/
+/README_.md
+/CHANGELOG_.md
+/public/coverage/
