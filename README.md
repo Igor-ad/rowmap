@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.8.0-green)
+![Release](https://img.shields.io/badge/Release_0.8.2-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -33,7 +33,11 @@ later versions, see the [Roadmap](#roadmap).
 
 ## Installation
 
-The package is not published yet. For development:
+```bash
+composer require autodoctor/rowmap
+```
+
+For development of the package itself:
 
 ```bash
 composer install
@@ -122,6 +126,8 @@ No PHP on your computer? Run the server and `curl` inside the test container (se
 docker compose exec php php -S 127.0.0.1:8000 examples/api.php
 docker compose exec php curl "http://127.0.0.1:8000/users?perPage=2&with=posts"   # in a second terminal
 ```
+
+The answer to `GET /users?perPage=2&with=posts` is in [examples/output/api-users.json](examples/output/api-users.json).
 
 | Request | Answer |
 |---|---|
@@ -580,6 +586,9 @@ docker compose exec php php examples/show.php
 The script keeps the tables that are in the database (the tests leave some) and creates the missing ones with
 the rows of `ExampleData`, so it works on a fresh database too. The data of the containers is not kept: after
 `docker compose down` the tables are created again.
+
+What it prints is in [examples/output/show.json](examples/output/show.json); a test checks that the file matches
+the real output.
 
 Coverage report (the image has `pcov`; after a change of `docker/Dockerfile` run `docker compose build php` and
 `docker compose up -d --wait php` again):

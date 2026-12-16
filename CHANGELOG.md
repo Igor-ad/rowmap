@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.1]
+
+- Output of the examples in `examples/output` (`show.json`, `api-users.json`), a test keeps it up to date.
+- Installation with `composer require` in the README.
+
 ## [0.8.0]
 
 First public release, after a long development. The API may still change before 1.0.0.
