@@ -1,0 +1,17 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.8.0]
+
+First public release, after a long development. The API may still change before 1.0.0.
+
+- Query builders for MySQL, SQLite and PostgreSQL with value binding and name validation.
+- Repositories with pagination by `id`.
+- Eager loading of relations, nested ones too.
+- Model collection and hidden properties in JSON.
+- Package exceptions.
+- Batch `insertBatch` and `updateBatch` (builder, connection and repository) with chunks and one transaction.
+- Reading without models: `fetchObjects`, `fetchOne`, `fetchValue`, `fetchColumn`, `fetchKeyPair`, `fetchGrouped`, `execute`.
+- The dialect is detected from the PDO driver.
+- Example repositories with typical queries of an API project, tests on SQLite, MySQL and PostgreSQL.

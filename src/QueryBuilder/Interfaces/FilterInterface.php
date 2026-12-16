@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Autodoctor\Rowmap\QueryBuilder\Interfaces;
+
+use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
+
+interface FilterInterface
+{
+    public function where(string $field, string $operator, mixed $value): QueryBuilderInterface;
+    public function andWhere(string $field, string $operator, mixed $value): QueryBuilderInterface;
+    public function orWhere(string $field, string $operator, mixed $value): QueryBuilderInterface;
+    public function whereNot(string $field, string $operator, mixed $value): QueryBuilderInterface;
+    public function andNotWhere(string $field, string $operator, mixed $value): QueryBuilderInterface;
+    public function whereIsNull(string $field): QueryBuilderInterface;
+    public function whereIsNotNull(string $field): QueryBuilderInterface;
+    public function andIsNullWhere(string $field): QueryBuilderInterface;
+    public function andIsNotNullWhere(string $field): QueryBuilderInterface;
+    public function whereExists(string $subQuery): QueryBuilderInterface;
+    public function whereNotExists(string $subQuery): QueryBuilderInterface;
+    public function whereMultiFilterEqual(array $filters = []): QueryBuilderInterface;
+    public function andMultiFilterEqualWhere(array $filters = []): QueryBuilderInterface;
+    public function whereMultiFilter(array $filters = []): QueryBuilderInterface;
+    public function andMultiFilterWhere(array $filters = []): QueryBuilderInterface;
+    public function whereBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
+    public function whereNotBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
+    public function andBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
+    public function andNotBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
+    public function orBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
+    public function whereIn(string $field, array $params): QueryBuilderInterface;
+    public function whereNotIn(string $field, array $params): QueryBuilderInterface;
+    public function andInWhere(string $field, array $params): QueryBuilderInterface;
+    public function andNotInWhere(string $field, array $params): QueryBuilderInterface;
+    public function whereLike(string $field, string $pattern): QueryBuilderInterface;
+    public function whereNotLike(string $field, string $pattern): QueryBuilderInterface;
+    public function andLikeWhere(string $field, string $pattern): QueryBuilderInterface;
+    public function andNotLikeWhere(string $field, string $pattern): QueryBuilderInterface;
+    public function orLikeWhere(string $field, string $pattern): QueryBuilderInterface;
+}
