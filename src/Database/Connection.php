@@ -29,7 +29,6 @@ readonly class Connection
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     }
 
-    /** Returns the builder that matches the database of the connection */
     public function query(string $table, string $sql = ''): QueryBuilderInterface
     {
         $driver = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
@@ -61,7 +60,6 @@ readonly class Connection
         return $statement;
     }
 
-    /** Runs a query that changes data and returns the number of affected rows */
     public function execute(QueryBuilderInterface $builder): int
     {
         return $this->run($builder)->rowCount();

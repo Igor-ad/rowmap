@@ -12,4 +12,5 @@ interface MySqlQueryBuilderInterface extends QueryBuilderInterface, QuantifiedFi
     public function concat(string $subQuery, ?string $alias = null): QueryBuilderInterface;
     public function useIndex(string $indexField = 'primary'): QueryBuilderInterface;
     public function forceIndex(string $indexField = 'primary'): QueryBuilderInterface;
+    public function ignoreIndex(string $indexField = 'primary'): QueryBuilderInterface;
 }

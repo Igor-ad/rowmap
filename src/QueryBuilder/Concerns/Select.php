@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
+use Autodoctor\Rowmap\QueryBuilder\Stage;
+
 trait Select
 {
     public function select(array|string $fields = '*'): self
     {
         $fieldsString = $this->getFieldsString($fields);
-        $this->sql .= "SELECT $fieldsString";
+        $this->add(Stage::Operation, "SELECT $fieldsString");
 
         return $this;
     }
@@ -17,14 +19,14 @@ trait Select
     public function selectJoin(string $joinTable, string $field): self
     {
         $fieldString = $this->mergeFieldAndAliasIntoString($field, $joinTable);
-        $this->sql .= ", $fieldString";
+        $this->add(Stage::Columns, ", $fieldString");
 
         return $this;
     }
 
     public function from(?string $table = null): self
     {
-        $this->sql .= ' FROM ' . $this->quote($table ?? $this->table);
+        $this->add(Stage::From, ' FROM ' . $this->quote($table ?? $this->table));
 
         return $this;
     }

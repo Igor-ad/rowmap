@@ -13,10 +13,8 @@ use Autodoctor\Rowmap\Relations\Relation;
 #[\AllowDynamicProperties]
 abstract class Model implements ModelInterface
 {
-    /** Properties that create() is allowed to insert */
     protected array $fillable = [];
 
-    /** Properties that are left out of JSON */
     protected array $hidden = [];
 
     /** @return array<string, Relation> */

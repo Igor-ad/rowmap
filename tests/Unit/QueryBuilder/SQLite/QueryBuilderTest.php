@@ -26,6 +26,11 @@ final class QueryBuilderTest extends QueryTestCase
                 'SELECT * FROM `users` INDEXED BY `users_name` WHERE `users`.`name` = :param1',
                 ['a'],
             ],
+            'not indexed' => [
+                fn() => QueryBuilder::make('users')->select()->from()->notIndexed()->where('name', '=', 'a'),
+                'SELECT * FROM `users` NOT INDEXED WHERE `users`.`name` = :param1',
+                ['a'],
+            ],
         ];
     }
 

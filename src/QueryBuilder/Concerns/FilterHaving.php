@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
+use Autodoctor\Rowmap\QueryBuilder\Stage;
+
 trait FilterHaving
 {
     private function having(string $aggregateFunction, string $field, string $operator, mixed $value): self
@@ -11,7 +13,7 @@ trait FilterHaving
         $validOperator = $this->validateOperator($operator);
         $placeholder = $this->addParam($value);
         $fieldString = $this->aggregateWithFieldString($aggregateFunction, $field);
-        $this->sql .= " HAVING $fieldString $validOperator $placeholder";
+        $this->add(Stage::Having, " HAVING $fieldString $validOperator $placeholder");
 
         return $this;
     }

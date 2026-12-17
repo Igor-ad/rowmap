@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\QueryBuilder\SQLite;
 
 use Autodoctor\Rowmap\QueryBuilder\BaseQueryBuilder;
+use Autodoctor\Rowmap\QueryBuilder\Stage;
 
 class QueryBuilder extends BaseQueryBuilder implements SqliteQueryBuilderInterface
 {
@@ -12,8 +13,10 @@ class QueryBuilder extends BaseQueryBuilder implements SqliteQueryBuilderInterfa
     public function concat(array $expressions, ?string $alias = null): self
     {
         $this->assertNotEmpty($expressions, 'concat');
-        $this->sql .= ', ' . implode(' || ', $expressions);
-        $this->sql .= $alias === null ? '' : ' AS ' . $this->quote($alias);
+        $this->add(
+            Stage::Columns,
+            ', ' . implode(' || ', $expressions) . ($alias === null ? '' : ' AS ' . $this->quote($alias)),
+        );
 
         return $this;
     }
@@ -21,7 +24,15 @@ class QueryBuilder extends BaseQueryBuilder implements SqliteQueryBuilderInterfa
     /** Must follow from() */
     public function indexedBy(string $indexName): self
     {
-        $this->sql .= ' INDEXED BY ' . $this->quote($indexName);
+        $this->add(Stage::Hints, ' INDEXED BY ' . $this->quote($indexName));
+
+        return $this;
+    }
+
+    /** Must follow from() */
+    public function notIndexed(): self
+    {
+        $this->add(Stage::Hints, ' NOT INDEXED');
 
         return $this;
     }

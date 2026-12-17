@@ -8,10 +8,13 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.8.2-green)
+![Release](https://img.shields.io/badge/Release_0.8.5-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
+- **The order of the keywords is checked and corrected** according to the SQL syntax, whatever the order of the
+  calls. Invalid combinations throw an exception. A query that starts with your own raw SQL is not checked, only the
+  rest built by the builder methods is.
 - **Three SQL dialects: MySQL, SQLite and PostgreSQL**, each with its own builder (quotes, `ILIKE`, index hints and
   so on). The dialect is detected from the PDO driver: pass your `PDO` to `Connection` and it picks the right
   builder, there is nothing to configure.
@@ -171,14 +174,18 @@ $builder->getSql();    // SELECT `users`.`id`, `users`.`name` AS `title` FROM `u
 $builder->getParams(); // the values to bind
 ```
 
-SQL is assembled in the order of the calls. Start the conditions with `where*`, continue with `and*` or `or*`,
-and call `groupBy` before `orderBy`. A builder can also start from raw SQL and continue with the fluent calls:
+The query is assembled by its parts, not in the order of the calls: `select()`, `from()`, joins, conditions,
+`groupBy`, `having*`, `orderBy` and `limit` end up in the order SQL needs whatever the order you call them in.
+Only `and*` and `or*` conditions keep the order of their calls, `WHERE` always stands first.
+Repeated `orderBy` and `groupBy` make a list (`ORDER BY a, b`). `SELECT`, `INSERT`, `UPDATE` or `DELETE`, `FROM`,
+`WHERE` and `LIMIT` can stand only once, a second one throws `InvalidQueryException` when the SQL is assembled. A builder can
+also start from raw SQL and continue with the fluent calls:
 `$connection->query('users', 'SELECT u.* FROM users u')->limit(1)`.
 
 ### Raw SQL and the fluent syntax
 
-A complex part of a query can be written by hand, and the builder continues after it. SQL is assembled in the order
-of the calls, so the raw part goes first:
+A complex part of a query can be written by hand, and the builder continues after it. The raw part always
+stands first, the parts of the fluent calls follow it:
 
 ```php
 $builder = $connection->query(
@@ -491,8 +498,8 @@ wanted, write your own method with `limit($perPage, $offset)`.
 | Joins | `join($joinTable, $joinField, $operator, $field)`<br>`leftJoin($joinTable, $joinField, $operator, $field)`<br>`rightJoin($joinTable, $joinField, $operator, $field)`<br>`crossJoin($joinTable)`, `selfJoin($tableAlias1, $tableAlias2)` |
 | Grouping, order, limit | `groupBy($field)`, `groupBy($field, $groupByTable)`<br>`havingCount($field, $operator, $value)`, `havingSum($field, $operator, $value)`<br>`havingAvg($field, $operator, $value)`, `havingMin($field, $operator, $value)`, `havingMax($field, $operator, $value)`<br>`orderBy($field)`, `orderBy($field, $direction)`<br>`limit($limit)`, `limit($limit, $offset)` |
 | Writing | `insert($params)`, `update($params)`, `delete()`<br>`insertBatch($rows)`, `updateBatch($rows)`, `updateBatch($rows, $key)` |
-| MySQL only | `concat($subQuery)`, `concat($subQuery, $alias)`<br>`useIndex()`, `useIndex($indexField)`, `forceIndex()`, `forceIndex($indexField)`<br>`whereAll($field, $operator, $subQuery)`, `whereAny($field, $operator, $subQuery)` |
-| SQLite only | `concat($expressions)`, `concat($expressions, $alias)`<br>`indexedBy($indexName)` |
+| MySQL only | `concat($subQuery)`, `concat($subQuery, $alias)`<br>`useIndex()`, `useIndex($indexField)`, `forceIndex()`, `forceIndex($indexField)`, `ignoreIndex()`, `ignoreIndex($indexField)`<br>`whereAll($field, $operator, $subQuery)`, `whereAny($field, $operator, $subQuery)` |
+| SQLite only | `concat($expressions)`, `concat($expressions, $alias)`<br>`indexedBy($indexName)`, `notIndexed()` |
 | PostgreSQL only | `concat($subQuery)`, `concat($subQuery, $alias)`<br>`whereAll($field, $operator, $subQuery)`, `whereAny($field, $operator, $subQuery)`<br>`whereILike($field, $pattern)`, `andILikeWhere($field, $pattern)`, `orILikeWhere($field, $pattern)` |
 
 Where a method has a default value, both forms are shown: `select()` takes all the columns, `select($fields)` the
@@ -520,8 +527,8 @@ Comparison operators: `=`, `!=`, `<>`, `>`, `>=`, `<`, `<=`. Directions of `orde
 
 | Database | PDO driver | Builder | Specifics |
 |---|---|---|---|
-| MySQL | `pdo_mysql` | `QueryBuilder\MySQL\QueryBuilder` | `useIndex`, `forceIndex`, `whereAll`, `whereAny`, `concat` |
-| SQLite | `pdo_sqlite` | `QueryBuilder\SQLite\QueryBuilder` | `indexedBy`, `concat` with `||` |
+| MySQL | `pdo_mysql` | `QueryBuilder\MySQL\QueryBuilder` | `useIndex`, `forceIndex`, `ignoreIndex`, `whereAll`, `whereAny`, `concat` |
+| SQLite | `pdo_sqlite` | `QueryBuilder\SQLite\QueryBuilder` | `indexedBy`, `notIndexed`, `concat` with `||` |
 | PostgreSQL | `pdo_pgsql` | `QueryBuilder\PostgreSql\QueryBuilder` | `whereILike`, `whereAll`, `whereAny`, `concat` |
 
 You do not choose the dialect: `$connection->query('users')` reads the driver of the `PDO` and returns the matching
@@ -606,6 +613,8 @@ Ideas for the next versions, not promises:
 - A transaction helper on the connection: `$connection->transaction(fn () => ...)` with commit and rollback.
 - Full pagination: a `Meta` object next to the page of models, with the data for navigation (the current page, the
   links forward and back, for example `12 13 14` and `8 7 6`), not only the rows of one page.
+- Renaming of tables: `renameTable($from, $to)` and an atomic swap of tables (`RENAME TABLE a TO b, c TO a` in MySQL,
+  a transaction in PostgreSQL and SQLite), for example to replace a table with a freshly built one without downtime.
 - Full-text search: `MATCH ... AGAINST` in MySQL, `fts5` in SQLite, `to_tsvector` in PostgreSQL.
 - More kinds of relations and conditions on request.
 

@@ -8,3 +8,4 @@
 /.gitignore export-ignore
 /README_.md export-ignore
 /CHANGELOG_.md export-ignore
+/NOTES.md export-ignore

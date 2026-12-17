@@ -26,7 +26,6 @@ readonly class Collection implements \IteratorAggregate, \Countable, \JsonSerial
         return $this->items === [];
     }
 
-    /** Values of one property from every model */
     public function pluck(string $property): array
     {
         return array_map(fn(object $model) => $model->{$property} ?? null, $this->items);

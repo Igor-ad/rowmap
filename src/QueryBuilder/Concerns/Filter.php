@@ -4,96 +4,82 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
+use Autodoctor\Rowmap\QueryBuilder\Stage;
+
 trait Filter
 {
-    protected function filter(string $field, string $operator = '', mixed $value = null): self
+    private function filter(Stage $stage, string $keyword, string $field, string $operator, mixed $value): self
     {
         $validOperator = $this->validateOperator($operator);
         $placeholder = $this->addParam($value);
-        $this->sql .= sprintf(' %s %s %s', $this->column($field), $validOperator, $placeholder);
+        $this->add($stage, sprintf(' %s %s %s %s', $keyword, $this->column($field), $validOperator, $placeholder));
 
         return $this;
     }
 
     public function where(string $field, string $operator, mixed $value): self
     {
-        $this->sql .= ' WHERE';
-        $this->filter(field: $field, operator: $operator, value: $value);
-
-        return $this;
+        return $this->filter(Stage::Where, 'WHERE', $field, $operator, $value);
     }
 
     public function andWhere(string $field, string $operator, mixed $value): self
     {
-        $this->sql .= ' AND';
-        $this->filter(field: $field, operator: $operator, value: $value);
-
-        return $this;
+        return $this->filter(Stage::WhereConditions, 'AND', $field, $operator, $value);
     }
 
     public function orWhere(string $field, string $operator, mixed $value): self
     {
-        $this->sql .= ' OR';
-        $this->filter(field: $field, operator: $operator, value: $value);
-
-        return $this;
+        return $this->filter(Stage::WhereConditions, 'OR', $field, $operator, $value);
     }
 
     public function whereNot(string $field, string $operator, mixed $value): self
     {
-        $this->sql .= ' WHERE NOT';
-        $this->filter(field: $field, operator: $operator, value: $value);
-
-        return $this;
+        return $this->filter(Stage::Where, 'WHERE NOT', $field, $operator, $value);
     }
 
     public function andNotWhere(string $field, string $operator, mixed $value): self
     {
-        $this->sql .= ' AND NOT';
-        $this->filter(field: $field, operator: $operator, value: $value);
-
-        return $this;
+        return $this->filter(Stage::WhereConditions, 'AND NOT', $field, $operator, $value);
     }
 
     public function whereIsNull(string $field): self
     {
-        $this->sql .= ' WHERE ' . $this->column($field) . ' IS NULL';
+        $this->add(Stage::Where, ' WHERE ' . $this->column($field) . ' IS NULL');
 
         return $this;
     }
 
     public function whereIsNotNull(string $field): self
     {
-        $this->sql .= ' WHERE ' . $this->column($field) . ' IS NOT NULL';
+        $this->add(Stage::Where, ' WHERE ' . $this->column($field) . ' IS NOT NULL');
 
         return $this;
     }
 
     public function andIsNullWhere(string $field): self
     {
-        $this->sql .= ' AND ' . $this->column($field) . ' IS NULL';
+        $this->add(Stage::WhereConditions, ' AND ' . $this->column($field) . ' IS NULL');
 
         return $this;
     }
 
     public function andIsNotNullWhere(string $field): self
     {
-        $this->sql .= ' AND ' . $this->column($field) . ' IS NOT NULL';
+        $this->add(Stage::WhereConditions, ' AND ' . $this->column($field) . ' IS NOT NULL');
 
         return $this;
     }
 
-
     public function whereExists(string $subQuery): self
     {
-        $this->sql .= " WHERE EXISTS ($subQuery)";
+        $this->add(Stage::Where, " WHERE EXISTS ($subQuery)");
 
         return $this;
     }
 
     public function whereNotExists(string $subQuery): self
     {
-        $this->sql .= " WHERE NOT EXISTS ($subQuery)";
+        $this->add(Stage::Where, " WHERE NOT EXISTS ($subQuery)");
 
         return $this;
     }
@@ -106,12 +92,13 @@ trait Filter
      */
     public function whereMultiFilterEqual(array $filters = []): self
     {
-        $keyword = ' WHERE';
+        $isFirst = true;
 
         foreach ($filters as $field => $value) {
-            $this->sql .= $keyword;
-            $this->filter(field: $field, operator: '=', value: $value);
-            $keyword = ' AND';
+            $isFirst
+                ? $this->where(field: $field, operator: '=', value: $value)
+                : $this->andWhere(field: $field, operator: '=', value: $value);
+            $isFirst = false;
         }
         return $this;
     }
@@ -133,12 +120,13 @@ trait Filter
      */
     public function whereMultiFilter(array $filters = []): self
     {
-        $keyword = ' WHERE';
+        $isFirst = true;
 
-        foreach ($filters as $filter) {
-            $this->sql .= $keyword;
-            $this->filter(field: $filter['field'], operator: $filter['operator'], value: $filter['value']);
-            $keyword = ' AND';
+        foreach ($filters as $item) {
+            $isFirst
+                ? $this->where(field: $item['field'], operator: $item['operator'], value: $item['value'])
+                : $this->andWhere(field: $item['field'], operator: $item['operator'], value: $item['value']);
+            $isFirst = false;
         }
         return $this;
     }

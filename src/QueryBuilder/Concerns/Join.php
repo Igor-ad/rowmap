@@ -4,25 +4,27 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
+use Autodoctor\Rowmap\QueryBuilder\Stage;
+
 trait Join
 {
     private function baseJoin(string $joinTable, string $joinField, string $operator, string $field): self
     {
         $validOperator = $this->validateOperator($operator);
-        $this->sql .= sprintf(
+        $this->add(Stage::Join, sprintf(
             ' %s ON %s %s %s',
             $this->quote($joinTable),
             $this->column($joinField, $joinTable),
             $validOperator,
             $this->column($field),
-        );
+        ));
 
         return $this;
     }
 
     public function join(string $joinTable, string $joinField, string $operator, string $field): self
     {
-        $this->sql .= ' JOIN';
+        $this->add(Stage::Join, ' JOIN');
         $this->baseJoin($joinTable, $joinField, $operator, $field);
 
         return $this;
@@ -30,7 +32,7 @@ trait Join
 
     public function leftJoin(string $joinTable, string $joinField, string $operator, string $field): self
     {
-        $this->sql .= ' LEFT JOIN';
+        $this->add(Stage::Join, ' LEFT JOIN');
         $this->baseJoin($joinTable, $joinField, $operator, $field);
 
         return $this;
@@ -38,7 +40,7 @@ trait Join
 
     public function rightJoin(string $joinTable, string $joinField, string $operator, string $field): self
     {
-        $this->sql .= ' RIGHT JOIN';
+        $this->add(Stage::Join, ' RIGHT JOIN');
         $this->baseJoin($joinTable, $joinField, $operator, $field);
 
         return $this;
@@ -46,19 +48,19 @@ trait Join
 
     public function crossJoin(string $joinTable): self
     {
-        $this->sql .= ' CROSS JOIN ' . $this->quote($joinTable);
+        $this->add(Stage::Join, ' CROSS JOIN ' . $this->quote($joinTable));
 
         return $this;
     }
 
     public function selfJoin(string $tableAlias1, string $tableAlias2): self
     {
-        $this->sql .= sprintf(
+        $this->add(Stage::Join, sprintf(
             ' %s, %s %s',
             $this->quote($tableAlias1),
             $this->quote($this->table),
             $this->quote($tableAlias2),
-        );
+        ));
 
         return $this;
     }

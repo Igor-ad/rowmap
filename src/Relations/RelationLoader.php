@@ -8,7 +8,6 @@ use Autodoctor\Rowmap\Collection\Collection;
 use Autodoctor\Rowmap\Database\Connection;
 use Autodoctor\Rowmap\Exception\UnknownRelationException;
 
-/** Loads related models with one query per relation */
 readonly class RelationLoader
 {
     public function __construct(private Connection $connection)

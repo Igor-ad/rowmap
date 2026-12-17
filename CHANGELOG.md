@@ -2,10 +2,25 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.5]
+
+- The query is assembled by parts (`Stage`): `select`, `from`, joins, conditions, `groupBy`, `having`, `orderBy` and
+  `limit` end up in the order SQL needs whatever the order of the calls.
+- `WHERE` always stands first, `and*` and `or*` conditions follow it in the order of the calls.
+- A part that can stand only once (`SELECT`/`INSERT`/`UPDATE`/`DELETE`, `FROM`, `WHERE`, `LIMIT`) added twice throws
+  `InvalidQueryException` when the SQL is assembled. A query that starts with raw SQL is not checked.
+- Repeated `orderBy` and `groupBy` make a list (`ORDER BY a, b`).
+- `Connection` is split into the traits `FetchesRows` and `WritesBatches`, its public API is the same.
+- Index hints `ignoreIndex()` (MySQL) and `notIndexed()` (SQLite).
+- PHP 8.4 or newer is required.
+
+## [0.8.2]
+
+- Installation with `composer require` in the README, the changelog of 0.8.1.
+
 ## [0.8.1]
 
 - Output of the examples in `examples/output` (`show.json`, `api-users.json`), a test keeps it up to date.
-- Installation with `composer require` in the README.
 
 ## [0.8.0]
 

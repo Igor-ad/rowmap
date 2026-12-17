@@ -6,7 +6,6 @@ namespace Autodoctor\Rowmap\DTO;
 
 use PDO;
 
-/** A value bound to a placeholder. Immutable: everything is set on creation */
 readonly class ParamDto
 {
     public int $type;

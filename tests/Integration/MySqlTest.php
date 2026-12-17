@@ -23,5 +23,6 @@ final class MySqlTest extends ServerTestCase
         $this->assertSame(['Anna 30', 'Boris 20', 'Clara 20'], $this->names($concat));
         $this->assertCount(3, $this->names($this->users()->useIndex()));
         $this->assertCount(3, $this->names($this->users()->forceIndex('users_name')));
+        $this->assertCount(3, $this->names($this->users()->ignoreIndex('users_name')));
     }
 }

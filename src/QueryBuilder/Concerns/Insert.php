@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
+use Autodoctor\Rowmap\QueryBuilder\Stage;
+
 trait Insert
 {
     public function insert(array $params): self
@@ -11,8 +13,10 @@ trait Insert
         $this->assertNotEmpty($params, 'insert');
         $fieldsString = $this->getStringOfFieldsToInsert($params);
         $paramsString = implode(', ', array_map(fn($value): string => $this->addParam($value), $params));
-        $this->sql .= 'INSERT INTO ' . $this->quote($this->table) . ' (' . $fieldsString . ')';
-        $this->sql .= " VALUES ($paramsString)";
+        $this->add(
+            Stage::Operation,
+            'INSERT INTO ' . $this->quote($this->table) . ' (' . $fieldsString . ')' . " VALUES ($paramsString)",
+        );
 
         return $this;
     }
@@ -35,9 +39,12 @@ trait Insert
             )) . ')',
             $rows,
         );
-        $this->sql .= 'INSERT INTO ' . $this->quote($this->table)
+        $this->add(
+            Stage::Operation,
+            'INSERT INTO ' . $this->quote($this->table)
             . ' (' . implode(', ', array_map(fn($field) => $this->quote($field), $fields)) . ')'
-            . ' VALUES ' . implode(', ', $tuples);
+            . ' VALUES ' . implode(', ', $tuples),
+        );
 
         return $this;
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
 use Autodoctor\Rowmap\Exception\InvalidQueryException;
+use Autodoctor\Rowmap\QueryBuilder\Stage;
 
 trait Update
 {
@@ -12,7 +13,7 @@ trait Update
     {
         $this->assertNotEmpty($params, 'update');
         $paramsString = $this->getUpdateParamsString($params);
-        $this->sql .= 'UPDATE ' . $this->quote($this->table) . ' SET ' . $paramsString;
+        $this->add(Stage::Operation, 'UPDATE ' . $this->quote($this->table) . ' SET ' . $paramsString);
 
         return $this;
     }
@@ -54,8 +55,11 @@ trait Update
         );
         $keyParams = implode(', ', array_map(fn($value): string => $this->addParam($value), $keys));
 
-        $this->sql .= 'UPDATE ' . $this->quote($this->table) . ' SET ' . implode(', ', $assignments)
-            . ' WHERE ' . $this->quote($key) . ' IN (' . $keyParams . ')';
+        $this->add(
+            Stage::Operation,
+            'UPDATE ' . $this->quote($this->table) . ' SET ' . implode(', ', $assignments)
+            . ' WHERE ' . $this->quote($key) . ' IN (' . $keyParams . ')',
+        );
 
         return $this;
     }

@@ -33,6 +33,7 @@ final class GroupTest extends SharedQueryTestCase
                 "$select ORDER BY `users`.`name` DESC LIMIT 5 OFFSET 10"],
             'use index' => [fn() => self::users()->useIndex(), "$select USE INDEX (`primary`)", [], true],
             'force index' => [fn() => self::users()->forceIndex('age'), "$select FORCE INDEX (`age`)", [], true],
+            'ignore index' => [fn() => self::users()->ignoreIndex('age'), "$select IGNORE INDEX (`age`)", [], true],
         ];
     }
 }

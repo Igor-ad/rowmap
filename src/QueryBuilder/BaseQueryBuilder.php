@@ -13,14 +13,18 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
 {
     use BaseTrait;
 
-    /** Quote character of names, a child class of another database overrides it */
     protected const string QUOTE = '`';
 
     private int $paramNumber = 0;
 
+    private array $parts = [];
+
+    /**
+     * @param string $rawSql raw SQL the query starts with, the fluent calls continue it
+     */
     public function __construct(
         protected readonly string $table,
-        protected string $sql = '',
+        private readonly string $rawSql = '',
         protected array $params = [],
     ) {
         $this->identifier($table);
@@ -34,7 +38,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
 
     public function delete(): self
     {
-        $this->sql .= 'DELETE FROM ' . $this->quote($this->table);
+        $this->add(Stage::Operation, 'DELETE FROM ' . $this->quote($this->table));
 
         return $this;
     }
@@ -42,23 +46,21 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
     public function orderBy(string $field, string $direction = 'ASC'): self
     {
         $direction = $this->validateDirection($direction);
-        $this->sql .= ' ORDER BY ' . $this->column($field) . ' ' . $direction;
+        $this->addToList(Stage::Order, ' ORDER BY ', $this->column($field) . ' ' . $direction);
 
         return $this;
     }
 
     public function limit(int $limit, ?int $offset = null): self
     {
-        $this->sql .= is_null($offset)
-            ? " LIMIT $limit"
-            : " LIMIT $limit OFFSET $offset";
+        $this->add(Stage::Limit, is_null($offset) ? " LIMIT $limit" : " LIMIT $limit OFFSET $offset");
 
         return $this;
     }
 
     public function groupBy(string $field, ?string $groupByTable = null): self
     {
-        $this->sql .= ' GROUP BY ' . $this->column($field, $groupByTable);
+        $this->addToList(Stage::Group, ' GROUP BY ', $this->column($field, $groupByTable));
 
         return $this;
     }
@@ -70,18 +72,51 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
 
     public function getSql(): string
     {
-        return $this->sql . ';';
+        if ($this->rawSql === '') {
+            $this->assertSinglesOnce();
+        }
+
+        $parts = $this->parts;
+        ksort($parts);
+
+        return $this->rawSql . implode('', array_merge(...$parts)) . ';';
     }
 
-    /**
-     * Stores the value under a unique placeholder and returns that placeholder.
-     */
     protected function addParam(mixed $value): string
     {
         $placeholder = ':param' . ++$this->paramNumber;
         $this->params[] = new ParamDto($placeholder, $value);
 
         return $placeholder;
+    }
+
+    protected function add(Stage $stage, string $sql): void
+    {
+        $this->parts[$stage->value][] = $sql;
+    }
+
+    /** The first call writes the keyword (ORDER BY a), the next ones continue the list (, b) */
+    protected function addToList(Stage $stage, string $keyword, string $item): void
+    {
+        $this->add($stage, isset($this->parts[$stage->value]) ? ', ' . $item : $keyword . $item);
+    }
+
+    /**
+     * Checked when the query is assembled: SELECT, INSERT, UPDATE or DELETE, FROM and LIMIT stand once.
+     * A query that starts with raw SQL is not checked, the raw part may already have them.
+     */
+    private function assertSinglesOnce(): void
+    {
+        foreach (Stage::cases() as $stage) {
+            if ($stage->onceName() !== null && count($this->parts[$stage->value] ?? []) > 1) {
+                throw new InvalidQueryException(
+                    sprintf(
+                        'A query has only one %s, it was added more than once',
+                        $stage->onceName(),
+                    )
+                );
+            }
+        }
     }
 
     protected function validateOperator(string $operator): string
@@ -119,7 +154,6 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
         return $name;
     }
 
-    /** Checks the name and wraps it in the quotes of the database */
     protected function quote(string $name): string
     {
         return static::QUOTE . $this->identifier($name) . static::QUOTE;

@@ -18,4 +18,9 @@ final class SqliteTest extends IntegrationTestCase
     {
         return 'INTEGER PRIMARY KEY';
     }
+
+    public function testNotIndexedHint(): void
+    {
+        $this->assertCount(3, $this->names($this->users()->notIndexed()));
+    }
 }

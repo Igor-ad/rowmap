@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
+use Autodoctor\Rowmap\QueryBuilder\Stage;
+
 /** ALL and ANY conditions, SQLite does not have them */
 trait QuantifiedFilter
 {
@@ -11,7 +13,7 @@ trait QuantifiedFilter
     {
         $validOperator = $this->validateOperator($operator);
 
-        $this->sql .= sprintf(' WHERE %s %s ALL (%s)', $this->column($field), $validOperator, $subQuery);
+        $this->add(Stage::Where, sprintf(' WHERE %s %s ALL (%s)', $this->column($field), $validOperator, $subQuery));
 
         return $this;
     }
@@ -20,7 +22,7 @@ trait QuantifiedFilter
     {
         $validOperator = $this->validateOperator($operator);
 
-        $this->sql .= sprintf(' WHERE %s %s ANY (%s)', $this->column($field), $validOperator, $subQuery);
+        $this->add(Stage::Where, sprintf(' WHERE %s %s ANY (%s)', $this->column($field), $validOperator, $subQuery));
 
         return $this;
     }

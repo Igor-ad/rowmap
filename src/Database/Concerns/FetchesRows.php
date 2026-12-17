@@ -8,7 +8,6 @@ use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
 use PDO;
 use PDOStatement;
 
-/** Reads query results in the most used PDO fetch modes */
 trait FetchesRows
 {
     abstract public function run(QueryBuilderInterface $builder): PDOStatement;
@@ -19,13 +18,13 @@ trait FetchesRows
         return $this->run($builder)->fetchAll(PDO::FETCH_CLASS, $modelClass);
     }
 
-    /** @return array<int, array<string, mixed>> the rows as arrays */
+    /** @return array<int, array<string, mixed>> */
     public function fetchAssoc(QueryBuilderInterface $builder): array
     {
         return $this->run($builder)->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /** @return object[] the rows as plain stdClass objects, no model is needed */
+    /** @return object[] */
     public function fetchObjects(QueryBuilderInterface $builder): array
     {
         return $this->run($builder)->fetchAll(PDO::FETCH_OBJ);
