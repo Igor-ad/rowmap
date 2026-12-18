@@ -7,6 +7,8 @@ namespace Autodoctor\Rowmap\Repository;
 use Autodoctor\Rowmap\Collection\Collection;
 use Autodoctor\Rowmap\Database\Connection;
 use Autodoctor\Rowmap\Model\ModelInterface;
+use Autodoctor\Rowmap\Pagination\Page;
+use Autodoctor\Rowmap\Pagination\Paginator;
 use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
 use Autodoctor\Rowmap\Relations\RelationLoader;
 use Autodoctor\Rowmap\Exception\ModelNotFoundException;
@@ -66,9 +68,11 @@ abstract class Repository
      */
     public function updateBatch(
         array $models,
-        string $key = 'id',
+        ?string $key = null,
         int $chunkSize = Connection::DEFAULT_CHUNK_SIZE,
     ): int {
+        $key ??= $this->modelClass::KEY;
+
         return $this->connection->updateBatch(
             $this->modelClass::TABLE,
             array_map(
@@ -80,8 +84,10 @@ abstract class Repository
         );
     }
 
-    public function getModel(int|string $id, string $field = 'id'): ModelInterface
+    public function getModel(int|string $id, ?string $field = null): ModelInterface
     {
+        $field ??= $this->modelClass::KEY;
+
         $builder = $this->query()
             ->select()->from()
             ->whereIn($field, [$id])
@@ -103,11 +109,13 @@ abstract class Repository
         return $this->get($this->query()->select($fields)->from());
     }
 
-    public function getModelsByIDs(array $iDs, string $field = 'id', array|string $selectedFields = '*'): Collection
+    public function getModelsByIDs(array $iDs, ?string $field = null, array|string $selectedFields = '*'): Collection
     {
         if ($iDs === []) {
             return new Collection();
         }
+
+        $field ??= $this->modelClass::KEY;
 
         return $this->get($this->query()->select($selectedFields)->from()->whereIn($field, $iDs));
     }
@@ -115,7 +123,7 @@ abstract class Repository
     /** Next page: models with id greater than the last id of the previous page */
     public function paginate(
         int $perPage = self::PER_PAGE,
-        ?int $afterId = null,
+        int|string|null $afterId = null,
         array $filters = [],
     ): Collection {
         return $this->page('>', $afterId, 'ASC', $perPage, $filters);
@@ -124,10 +132,27 @@ abstract class Repository
     /** Newest first: models with id less than the last id of the previous page */
     public function paginateReverse(
         int $perPage = self::PER_PAGE,
-        ?int $beforeId = null,
+        int|string|null $beforeId = null,
         array $filters = [],
     ): Collection {
         return $this->page('<', $beforeId, 'DESC', $perPage, $filters);
+    }
+
+    /**
+     * A page with the data about it (Page): by id forward or, with $beforeId, backward, in ascending order of id.
+     * With $withBounds the meta also has the smallest and the greatest key of the rows (two cheap queries).
+     * See paginate() and paginateReverse() for a plain collection.
+     */
+    public function getPage(
+        int $perPage = self::PER_PAGE,
+        int|string|null $afterId = null,
+        int|string|null $beforeId = null,
+        array $filters = [],
+        bool $withBounds = false,
+    ): Page {
+        $paginator = new Paginator($this->connection, $this->modelClass, $this->withRelations(...));
+
+        return $paginator->page($perPage, $afterId, $beforeId, $filters, $withBounds);
     }
 
     protected function query(): QueryBuilderInterface
@@ -138,22 +163,32 @@ abstract class Repository
     /** Runs the query and returns models with the requested relations */
     protected function get(QueryBuilderInterface $builder): Collection
     {
-        $models = $this->connection->fetchModels($builder, $this->modelClass);
+        return $this->withRelations($this->connection->fetchModels($builder, $this->modelClass));
+    }
+
+    private function withRelations(array $models): Collection
+    {
         (new RelationLoader($this->connection))->load($models, $this->relations);
 
         return new Collection($models);
     }
 
-    private function page(string $operator, ?int $lastId, string $direction, int $perPage, array $filters): Collection
+    private function page(
+        string $operator,
+        int|string|null $lastId,
+        string $direction,
+        int $perPage,
+        array $filters,
+    ): Collection
     {
         $builder = $this->query()->select()->from();
 
         if ($lastId === null) {
             $builder->whereMultiFilter($filters);
         } else {
-            $builder->where('id', $operator, $lastId)->andMultiFilterWhere($filters);
+            $builder->where($this->modelClass::KEY, $operator, $lastId)->andMultiFilterWhere($filters);
         }
 
-        return $this->get($builder->orderBy('id', $direction)->limit($perPage));
+        return $this->get($builder->orderBy($this->modelClass::KEY, $direction)->limit($perPage));
     }
 }

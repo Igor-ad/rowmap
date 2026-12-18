@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.8.5-green)
+![Release](https://img.shields.io/badge/Release_0.8.6-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -483,6 +483,56 @@ The default page size is `Repository::PER_PAGE` (15). It needs an `id` that grow
 that comes from a request, the endpoint above keeps it between 1 and 100. For a small table where page numbers are
 wanted, write your own method with `limit($perPage, $offset)`.
 
+### A page with the data about it
+
+There are two kinds of pagination, choose by what you need:
+
+| Method | Returns | When |
+|---|---|---|
+| `paginate()`, `paginateReverse()` | `Collection` of models | a plain page, you track the last id yourself |
+| `getPage()` | `Page`: `items` and `meta` | the client needs to know if there is a next or a previous page |
+
+`getPage($perPage, $afterId, $beforeId, $filters)` goes by the same `id`, without `COUNT(*)`. Pages always come in
+ascending order of `id`: `afterId` gives the page after it, `beforeId` the page before it (do not pass both). The
+cursor is a border, not a row: the row with that `id` may be deleted already, the page starts with the next one that
+exists, filters included.
+
+```php
+$page = $posts->getPage(perPage: 15);
+$page->items;                                   // Collection of models
+$page->meta->hasNext;                           // is there a page after this one
+$next = $posts->getPage(15, afterId: $page->meta->lastId);
+$previous = $posts->getPage(15, beforeId: $page->meta->firstId);
+
+json_encode($page);   // {"data": [...], "meta": {"perPage": 15, "count": 15, "firstId": 1, "lastId": 15, ...}}
+```
+
+`meta` has `perPage`, `count` (rows on this page), `firstId`, `lastId` (`null` for an empty page), `hasNext` and
+`hasPrevious`. There is no total and no number of pages: they need `COUNT(*)`. One extra row is read to know
+`hasNext`, and one more query by the index tells `hasPrevious`.
+
+With `withBounds: true` the meta also has `minId` and `maxId`: the smallest and the greatest key of the rows that
+match the filters (`null` when there are none). They show where the table starts and ends, for example to jump to
+the start or to draw a rough scrollbar. It costs two more queries, which read the ends of the index, so it is off by
+default.
+
+The pages go by the column `Model::KEY` (`id` by default). If your table is keyed by another column, name it in the
+model, next to the table. The column must be unique and sortable, better with an index (a primary or a `UNIQUE`
+key), otherwise pages can lose or repeat rows. The key may be text too (a code, a UUID): the cursors are then
+strings. `getModel()`, `getModelsByIDs()` and `updateBatch()` use the same key by default.
+
+```php
+class Country extends Model
+{
+    public const TABLE = 'countries';
+    public const KEY = 'code';
+}
+
+$countries->getPage(perPage: 20, afterId: 'FR');   // the cursor is a code
+```
+
+A model that does not extend `Model` and only implements `ModelInterface` has to declare `KEY` itself.
+
 ## Method reference
 
 | Group | Methods |
@@ -611,8 +661,8 @@ Ideas for the next versions, not promises:
 - `upsert`: insert or update in one query (`ON DUPLICATE KEY UPDATE` in MySQL, `ON CONFLICT` in SQLite and
   PostgreSQL), also in batches.
 - A transaction helper on the connection: `$connection->transaction(fn () => ...)` with commit and rollback.
-- Full pagination: a `Meta` object next to the page of models, with the data for navigation (the current page, the
-  links forward and back, for example `12 13 14` and `8 7 6`), not only the rows of one page.
+- More for pagination: a window of the neighbour pages (`12 13 14`, `8 7 6`) and a page ordered by another column
+  than `id` (by a pair of the value and `id`).
 - Renaming of tables: `renameTable($from, $to)` and an atomic swap of tables (`RENAME TABLE a TO b, c TO a` in MySQL,
   a transaction in PostgreSQL and SQLite), for example to replace a table with a freshly built one without downtime.
 - Full-text search: `MATCH ... AGAINST` in MySQL, `fts5` in SQLite, `to_tsvector` in PostgreSQL.

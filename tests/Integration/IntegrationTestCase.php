@@ -150,6 +150,21 @@ abstract class IntegrationTestCase extends TestCase
         $this->assertCount(2, $users->with('posts')->getModel(1)->posts);
     }
 
+    public function testRepositoryGetsPagesWithTheirMeta(): void
+    {
+        $users = new UserRepository($this->connection);
+
+        $middle = $users->getPage(1, afterId: 1);
+        $earlier = $users->getPage(2, beforeId: 3);
+
+        $this->assertSame([2], $middle->items->pluck('id'));
+        $this->assertTrue($middle->meta->hasPrevious);
+        $this->assertTrue($middle->meta->hasNext);
+        $this->assertSame([1, 2], $earlier->items->pluck('id'));
+        $this->assertFalse($earlier->meta->hasPrevious);
+        $this->assertTrue($earlier->meta->hasNext);
+    }
+
     public function testReturnsModelsWithNestedRelations(): void
     {
         $users = (new UserRepository($this->connection))->with('posts.author')->paginate(10);

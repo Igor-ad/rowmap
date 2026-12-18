@@ -13,6 +13,9 @@ use Autodoctor\Rowmap\Relations\Relation;
 #[\AllowDynamicProperties]
 abstract class Model implements ModelInterface
 {
+    /** The unique, sortable column of the table: pages go by it and models are found by it */
+    public const KEY = 'id';
+
     protected array $fillable = [];
 
     protected array $hidden = [];

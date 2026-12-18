@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.6]
+
+- Pagination with the data about the page: `Repository::getPage()` returns `Page` with `items` and `Meta`
+  (`perPage`, `count`, `firstId`, `lastId`, `hasNext`, `hasPrevious`), no `COUNT(*)`. `paginate()` and
+  `paginateReverse()` stay as they were.
+- `Model::KEY` (`id` by default) names the key column: pagination, `getModel()`, `getModelsByIDs()` and
+  `updateBatch()` use it; the key may be text.
+- `getPage(withBounds: true)` adds `minId` and `maxId` to the meta.
+
 ## [0.8.5]
 
 - The query is assembled by parts (`Stage`): `select`, `from`, joins, conditions, `groupBy`, `having`, `orderBy` and
