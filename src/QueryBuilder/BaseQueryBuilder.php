@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\QueryBuilder;
 
 use Autodoctor\Rowmap\DTO\ParamDto;
+use Autodoctor\Rowmap\Enums\SortDirection;
 use Autodoctor\Rowmap\Exception\InvalidQueryException;
 use Autodoctor\Rowmap\QueryBuilder\Concerns\BaseTrait;
-use Autodoctor\Rowmap\QueryBuilder\MySQL\QueryBuilder as MySqlQueryBuilder;
 
 abstract class BaseQueryBuilder implements QueryBuilderInterface
 {
@@ -30,10 +30,9 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
         $this->identifier($table);
     }
 
-    /** Called on this class it returns the MySQL builder, on a child class that child */
-    public static function make(string $table, string $sql = ''): QueryBuilderInterface
+    public static function make(string $table, string $sql = ''): static
     {
-        return static::class === self::class ? new MySqlQueryBuilder($table, $sql) : new static($table, $sql);
+        return new static($table, $sql);
     }
 
     public function delete(): self
@@ -45,7 +44,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
 
     public function orderBy(string $field, string $direction = 'ASC'): self
     {
-        $direction = $this->validateDirection($direction);
+        $direction = SortDirection::parse($direction)->value;
         $this->addToList(Stage::Order, ' ORDER BY ', $this->column($field) . ' ' . $direction);
 
         return $this;
@@ -209,19 +208,5 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
                 )
             );
         }
-    }
-
-    protected function validateDirection(string $direction): string
-    {
-        return match (strtoupper(trim($direction))) {
-            'ASC' => 'ASC',
-            'DESC' => 'DESC',
-            default => throw new InvalidQueryException(
-                sprintf(
-                    "Unknown sort direction: '%s'.",
-                    $direction,
-                )
-            ),
-        };
     }
 }

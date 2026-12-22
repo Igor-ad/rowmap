@@ -6,6 +6,7 @@ namespace Autodoctor\Rowmap\Repository;
 
 use Autodoctor\Rowmap\Collection\Collection;
 use Autodoctor\Rowmap\Database\Connection;
+use Autodoctor\Rowmap\Enums\SortDirection;
 use Autodoctor\Rowmap\Model\ModelInterface;
 use Autodoctor\Rowmap\Pagination\Page;
 use Autodoctor\Rowmap\Pagination\Paginator;
@@ -130,7 +131,7 @@ abstract class Repository
         int|string|null $beforeId = null,
         array $filters = [],
         bool $withBounds = false,
-        string $direction = 'ASC',
+        SortDirection $direction = SortDirection::Asc,
     ): Page {
         $paginator = new Paginator($this->connection, $this->modelClass, $this->withRelations(...));
 

@@ -52,7 +52,7 @@ if ($databases === []) {
 }
 
 foreach ($databases as $name => $pdo) {
-    $users = (new UserRepository(new Connection($pdo)))->with('posts.author')->paginate(10);
+    $users = (new UserRepository(new Connection($pdo)))->with('posts.author')->getPage(10)->items;
 
     echo $name, PHP_EOL, json_encode($users, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), PHP_EOL;
 }

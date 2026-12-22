@@ -7,7 +7,6 @@ namespace Autodoctor\Rowmap\Examples\Models;
 use Autodoctor\Rowmap\Model\Model;
 use Autodoctor\Rowmap\Relations\Relation;
 
-/** The other side of a one to one relation: a user has one profile */
 class Profile extends Model
 {
     public const TABLE = 'profiles';

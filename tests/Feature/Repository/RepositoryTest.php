@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\Tests\Feature\Repository;
 
+use Autodoctor\Rowmap\Enums\SortDirection;
 use Autodoctor\Rowmap\Exception\ModelNotFoundException;
 use Autodoctor\Rowmap\Examples\Models\Post;
 use Autodoctor\Rowmap\Examples\Models\User;
@@ -133,7 +134,7 @@ final class RepositoryTest extends DatabaseTestCase
     #[DataProvider('backwardPages')]
     public function testPaginatesBackward(int $perPage, ?int $beforeId, array $filters, array $ids): void
     {
-        $page = $this->posts->getPage($perPage, $beforeId, filters: $filters, direction: 'desc');
+        $page = $this->posts->getPage($perPage, $beforeId, filters: $filters, direction: SortDirection::Desc);
 
         $this->assertSame($ids, $page->items->pluck('id'));
     }
@@ -145,7 +146,7 @@ final class RepositoryTest extends DatabaseTestCase
         }
 
         $this->assertCount($this->posts::PER_PAGE, $this->posts->getPage()->items);
-        $this->assertCount($this->posts::PER_PAGE, $this->posts->getPage(direction: 'DESC')->items);
+        $this->assertCount($this->posts::PER_PAGE, $this->posts->getPage(direction: SortDirection::Desc)->items);
     }
 
     public static function newPosts(): array

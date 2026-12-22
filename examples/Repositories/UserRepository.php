@@ -8,12 +8,10 @@ use Autodoctor\Rowmap\Collection\Collection;
 use Autodoctor\Rowmap\Examples\Models\User;
 use Autodoctor\Rowmap\Repository\Repository;
 
-/** Typical queries of an API project, each method shows one kind of query */
 class UserRepository extends Repository
 {
     protected string $modelClass = User::class;
 
-    /** One model or null: the first of a selection */
     public function findByName(string $name): ?User
     {
         $builder = $this->query()
@@ -24,7 +22,6 @@ class UserRepository extends Repository
         return $this->get($builder)->first();
     }
 
-    /** A check without loading models */
     public function existsByName(string $name): bool
     {
         $builder = $this->query()
@@ -34,7 +31,6 @@ class UserRepository extends Repository
         return (int) $this->connection->fetchValue($builder) > 0;
     }
 
-    /** A selection by a list of values */
     public function getByNames(array $names): Collection
     {
         if ($names === []) {
@@ -44,7 +40,6 @@ class UserRepository extends Repository
         return $this->get($this->query()->select()->from()->whereIn('name', $names)->orderBy('id'));
     }
 
-    /** Conditions joined with OR */
     public function findByNameOrId(string $name, int $id): Collection
     {
         $builder = $this->query()
@@ -83,7 +78,6 @@ class UserRepository extends Repository
         return $this->get($builder);
     }
 
-    /** A join: only the listed columns are filled in the models */
     public function getAuthorsOfPost(string $title): Collection
     {
         $builder = $this->query()
@@ -95,8 +89,6 @@ class UserRepository extends Repository
     }
 
     /**
-     * Grouping with a condition on the groups: arrays instead of models.
-     *
      * @return array<int, array{id: int|string, name: string, postCount: int|string}>
      */
     public function getPostCounts(int $minimum = 1): array

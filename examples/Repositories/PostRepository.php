@@ -8,12 +8,10 @@ use Autodoctor\Rowmap\Collection\Collection;
 use Autodoctor\Rowmap\Examples\Models\Post;
 use Autodoctor\Rowmap\Repository\Repository;
 
-/** Typical queries of an API project, each method shows one kind of query */
 class PostRepository extends Repository
 {
     protected string $modelClass = Post::class;
 
-    /** A selection by one condition */
     public function getByUser(int $userId): Collection
     {
         $builder = $this->query()
@@ -24,13 +22,11 @@ class PostRepository extends Repository
         return $this->get($builder);
     }
 
-    /** The same with authors: relations can be requested inside a method */
     public function getByUserWithAuthor(int $userId): Collection
     {
         return $this->with('author')->getByUser($userId);
     }
 
-    /** A selection by a list of values */
     public function getByUsers(array $userIds): Collection
     {
         if ($userIds === []) {
@@ -45,7 +41,6 @@ class PostRepository extends Repository
         return $this->get($builder);
     }
 
-    /** The newest models: order and limit */
     public function latest(int $limit = 5): Collection
     {
         $builder = $this->query()
@@ -57,7 +52,6 @@ class PostRepository extends Repository
         return $this->get($builder);
     }
 
-    /** A range */
     public function getBetweenIds(int $from, int $to): Collection
     {
         $builder = $this->query()
@@ -68,7 +62,6 @@ class PostRepository extends Repository
         return $this->get($builder);
     }
 
-    /** A negation together with a check for NULL */
     public function getNotByUser(int $userId): Collection
     {
         $builder = $this->query()
@@ -80,7 +73,6 @@ class PostRepository extends Repository
         return $this->get($builder);
     }
 
-    /** An aggregate: a single value instead of models */
     public function countByUser(int $userId): int
     {
         $builder = $this->query()
@@ -91,8 +83,6 @@ class PostRepository extends Repository
     }
 
     /**
-     * Grouping: arrays instead of models.
-     *
      * @return array<int, array{userId: int|string, total: int|string}>
      */
     public function countByEveryUser(): array
@@ -105,7 +95,6 @@ class PostRepository extends Repository
         return $this->connection->fetchAssoc($builder);
     }
 
-    /** An update, returns the number of changed rows */
     public function updateTitle(int $id, string $title): int
     {
         $builder = $this->query()
@@ -115,7 +104,6 @@ class PostRepository extends Repository
         return $this->connection->execute($builder);
     }
 
-    /** A delete, returns the number of removed rows */
     public function deleteByUser(int $userId): int
     {
         $builder = $this->query()

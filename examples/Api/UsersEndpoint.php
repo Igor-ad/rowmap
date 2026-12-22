@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\Examples\Api;
 
+use Autodoctor\Rowmap\Enums\SortDirection;
 use Autodoctor\Rowmap\Exception\ModelNotFoundException;
 use Autodoctor\Rowmap\Exception\QueryBuilderException;
 use Autodoctor\Rowmap\Examples\Models\User;
 use Autodoctor\Rowmap\Examples\Repositories\UserRepository;
 
 /**
- * A JSON API of users on top of the repository: list, show, create, update, delete.
+ * A JSON API for user management (CRUD), built on top of a repository.
  * It knows nothing about HTTP globals, so it can be called from any router and tested without a server.
  */
 class UsersEndpoint
@@ -18,8 +19,9 @@ class UsersEndpoint
     private const int DEFAULT_PER_PAGE = 15;
     private const int MAX_PER_PAGE = 100;
 
-    public function __construct(private readonly UserRepository $users)
-    {
+    public function __construct(
+        private readonly UserRepository $users,
+    ) {
     }
 
     /**
@@ -62,13 +64,25 @@ class UsersEndpoint
         };
     }
 
-    /** GET /users?after=30&perPage=20&with=posts */
+    /** GET /users?after=30&perPage=20&sort=-id&with=posts */
     private function list(array $query): array
     {
         $perPage = max(1, min(self::MAX_PER_PAGE, (int) ($query['perPage'] ?? self::DEFAULT_PER_PAGE)));
         $afterId = isset($query['after']) ? (int) $query['after'] : null;
 
-        return [200, ['data' => $this->withRelations($query)->paginate($perPage, $afterId)]];
+        $direction = match ($query['sort'] ?? 'id') {
+            'id' => SortDirection::Asc,
+            '-id' => SortDirection::Desc,
+            default => null,
+        };
+
+        if ($direction === null) {
+            return [400, ['error' => 'sort must be id or -id']];
+        }
+
+        $page = $this->withRelations($query)->getPage($perPage, $afterId, direction: $direction);
+
+        return [200, $page->jsonSerialize()];
     }
 
     /** GET /users/5?with=posts.author */

@@ -21,7 +21,6 @@ class QueryBuilder extends BaseQueryBuilder implements SqliteQueryBuilderInterfa
         return $this;
     }
 
-    /** Must follow from() */
     public function indexedBy(string $indexName): self
     {
         $this->add(Stage::Hints, ' INDEXED BY ' . $this->quote($indexName));
@@ -29,7 +28,6 @@ class QueryBuilder extends BaseQueryBuilder implements SqliteQueryBuilderInterfa
         return $this;
     }
 
-    /** Must follow from() */
     public function notIndexed(): self
     {
         $this->add(Stage::Hints, ' NOT INDEXED');

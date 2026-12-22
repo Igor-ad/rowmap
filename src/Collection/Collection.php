@@ -18,7 +18,12 @@ readonly class Collection implements \IteratorAggregate, \Countable, \JsonSerial
 
     public function first(): ?object
     {
-        return $this->items === [] ? null : $this->items[array_key_first($this->items)];
+        return $this->isEmpty() ? null : $this->items[array_key_first($this->items)];
+    }
+
+    public function last(): ?object
+    {
+        return $this->isEmpty() ? null : $this->items[array_key_last($this->items)];
     }
 
     public function isEmpty(): bool

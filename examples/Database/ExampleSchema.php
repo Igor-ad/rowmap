@@ -7,8 +7,7 @@ namespace Autodoctor\Rowmap\Examples\Database;
 use PDO;
 
 /**
- * Tables of the example models. {q} is the quote of the names: PostgreSQL turns unquoted camelCase into
- * lower case, so `userId` has to be created quoted, as the builder quotes it in the queries.
+ * Tables of the example models. {q} represents quotation marks in the names.
  */
 class ExampleSchema
 {
@@ -35,7 +34,6 @@ class ExampleSchema
         title TEXT
     )';
 
-    /** The links between users and roles */
     public const string USER_ROLES = 'CREATE TABLE IF NOT EXISTS user_roles (
         id INTEGER PRIMARY KEY,
         {q}userId{q} INTEGER,
@@ -44,7 +42,6 @@ class ExampleSchema
 
     public const array TABLES = [self::USERS, self::POSTS, self::PROFILES, self::ROLES, self::USER_ROLES];
 
-    /** Creates the tables that do not exist yet, in SQLite, MySQL or PostgreSQL */
     public static function create(PDO $pdo): void
     {
         $quote = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql' ? '"' : '`';

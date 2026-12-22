@@ -6,18 +6,21 @@ namespace Autodoctor\Rowmap\Pagination;
 
 use Autodoctor\Rowmap\Collection\Collection;
 use Autodoctor\Rowmap\Database\Connection;
+use Autodoctor\Rowmap\Enums\SortDirection;
 use Autodoctor\Rowmap\Exception\InvalidQueryException;
 use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
 use Closure;
 
 /**
  * Pages by the key of the model (Model::KEY, id by default) in the keyset way: the cursor is a border, the row with
- * that key may not exist any more. "After" and "before" follow the direction of the list, a page before a cursor is
- * turned over after the query.
+ * that key may not exist any more.
+ * "After" and "before" follow the direction of the list, a page before a cursor is turned over after the query.
  */
 readonly class Paginator
 {
-    /** @param Closure(array): Collection $loadRelations adds the relations of the repository to the models */
+    /**
+     * @param Closure(array): Collection $loadRelations
+     */
     public function __construct(
         private Connection $connection,
         private string $modelClass,
@@ -31,8 +34,41 @@ readonly class Paginator
         int|string|null $beforeId = null,
         array $filters = [],
         bool $withBounds = false,
-        string $direction = 'ASC',
+        SortDirection $direction = SortDirection::Asc,
     ): Page {
+        $this->guardRequest($perPage, $afterId, $beforeId);
+
+        $backward = $beforeId !== null;
+        [$models, $hasMore] = $this->window(
+            $backward ? $direction->before() : $direction->after(),
+            $backward ? $beforeId : $afterId,
+            $direction->reverseIf($backward),
+            $perPage,
+            $filters,
+            $backward,
+        );
+
+        $key = $this->modelClass::KEY;
+        $items = ($this->loadRelations)($models);
+        $firstId = $items->first()?->$key;
+        $lastId = $items->last()?->$key;
+
+        return new Page(
+            $items,
+            Meta::forItems(
+                $items,
+                $key,
+                $perPage,
+                $backward ? $this->existsBeyond($direction->after(), $lastId, $beforeId, $filters) : $hasMore,
+                $backward ? $hasMore : $this->existsBeyond($direction->before(), $firstId, $afterId, $filters),
+                $withBounds ? $this->bound('selectMin', $filters) : null,
+                $withBounds ? $this->bound('selectMax', $filters) : null,
+            ),
+        );
+    }
+
+    private function guardRequest(int $perPage, int|string|null $afterId, int|string|null $beforeId): void
+    {
         if ($perPage < 1) {
             throw new InvalidQueryException('The page size must be at least 1.');
         }
@@ -40,49 +76,24 @@ readonly class Paginator
         if ($afterId !== null && $beforeId !== null) {
             throw new InvalidQueryException('A page is requested after an id or before an id, not both.');
         }
-
-        $descending = match (strtoupper($direction)) {
-            'ASC' => false,
-            'DESC' => true,
-            default => throw new InvalidQueryException(sprintf("Unknown sort direction: '%s'.", $direction)),
-        };
-        [$after, $before] = $descending ? ['<', '>'] : ['>', '<'];
-        $backward = $beforeId !== null;
-        $cursor = $backward ? $beforeId : $afterId;
-        $models = $this->fetch(
-            $backward ? $before : $after,
-            $cursor,
-            $descending !== $backward ? 'DESC' : 'ASC',
-            $perPage,
-            $filters,
-        );
-        $hasMore = count($models) > $perPage;
-        $models = array_slice($models, 0, $perPage);
-        $backward && $models = array_reverse($models);
-
-        $key = $this->modelClass::KEY;
-        $firstId = $models === [] ? null : $models[0]->{$key};
-        $lastId = $models === [] ? null : $models[array_key_last($models)]->{$key};
-
-        $hasPrevious = $backward ? $hasMore : $this->existsBeyond($before, $firstId, $afterId, $filters);
-        $hasNext = $backward ? $this->existsBeyond($after, $lastId, $beforeId, $filters) : $hasMore;
-
-        return new Page(
-            ($this->loadRelations)($models),
-            new Meta(
-                $perPage,
-                count($models),
-                $firstId,
-                $lastId,
-                $hasNext,
-                $hasPrevious,
-                $withBounds ? $this->bound('selectMin', $filters) : null,
-                $withBounds ? $this->bound('selectMax', $filters) : null,
-            ),
-        );
     }
 
-    /** The smallest or the greatest key of the rows that match the filters, null when there are none */
+    /** @return array{0: array, 1: bool} the models and whether the query found one row more */
+    private function window(
+        string $operator,
+        int|string|null $cursor,
+        SortDirection $order,
+        int $perPage,
+        array $filters,
+        bool $backward,
+    ): array {
+        $models = $this->fetch($operator, $cursor, $order, $perPage, $filters);
+        $hasMore = count($models) > $perPage;
+        $models = array_slice($models, 0, $perPage);
+
+        return [$backward ? array_reverse($models) : $models, $hasMore];
+    }
+
     private function bound(string $aggregate, array $filters): int|string|null
     {
         $builder = $this->query()->$aggregate($this->modelClass::KEY)->from();
@@ -95,13 +106,13 @@ readonly class Paginator
     private function fetch(
         string $operator,
         int|string|null $id,
-        string $order,
+        SortDirection $order,
         int $perPage,
         array $filters,
     ): array {
         $builder = $this->query()->select()->from();
         $this->addConditions($builder, $operator, $id, $filters);
-        $builder->orderBy($this->modelClass::KEY, $order)->limit($perPage + 1);
+        $builder->orderBy($this->modelClass::KEY, $order->value)->limit($perPage + 1);
 
         return $this->connection->fetchModels($builder, $this->modelClass);
     }
@@ -116,8 +127,7 @@ readonly class Paginator
         int|string|null $edge,
         int|string|null $cursor,
         array $filters,
-    ): bool
-    {
+    ): bool {
         if ($cursor === null) {
             return false;
         }
@@ -135,8 +145,7 @@ readonly class Paginator
         string $operator,
         int|string|null $id,
         array $filters,
-    ): void
-    {
+    ): void {
         if ($id === null) {
             $builder->whereMultiFilter($filters);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\Tests\Feature\Pagination;
 
 use Autodoctor\Rowmap\Database\Connection;
+use Autodoctor\Rowmap\Enums\SortDirection;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -71,7 +72,9 @@ final class CustomKeyTest extends TestCase
     public function testPlainPaginationGoesByTheKeyToo(): void
     {
         $this->assertSame(['PL', 'UA'], $this->countries->getPage(5, 'FR')->items->pluck('code'));
-        $this->assertSame(['PL', 'FR'], $this->countries->getPage(2, 'UA', direction: 'DESC')->items->pluck('code'));
+        $page = $this->countries->getPage(2, 'UA', direction: SortDirection::Desc);
+
+        $this->assertSame(['PL', 'FR'], $page->items->pluck('code'));
     }
 
     public function testModelsAreFoundByTheKeyByDefault(): void

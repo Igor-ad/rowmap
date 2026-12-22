@@ -6,7 +6,6 @@ namespace Autodoctor\Rowmap\Examples\Database;
 
 use Autodoctor\Rowmap\Database\Connection;
 
-/** Fills the example tables with the rows of ExampleData, with the query builder of the package */
 class ExampleSeeder
 {
     public static function seed(Connection $connection): void

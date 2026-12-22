@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.9.0]
+
+- **Changed** `getPage()` takes `direction` as the enum `SortDirection` (`Asc` or `Desc`), not a string.
+- `Collection::last()`: the last item or `null`.
+- **Changed** `BaseQueryBuilder::make()` no longer returns the MySQL builder: call `make()` on the builder class of
+  your dialect, for example `QueryBuilder\MySQL\QueryBuilder::make()`, or use `$connection->query()`.
+- `make()` returns `static`, so IDEs see the class of the dialect.
+
 ## [0.8.7]
 
 - `Connection::transaction()`: runs a callback in a transaction, commits its changes or rolls them back.

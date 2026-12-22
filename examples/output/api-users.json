@@ -27,5 +27,15 @@
                 }
             ]
         }
-    ]
+    ],
+    "meta": {
+        "perPage": 2,
+        "count": 2,
+        "firstId": 1,
+        "lastId": 2,
+        "hasNext": true,
+        "hasPrevious": false,
+        "minId": null,
+        "maxId": null
+    }
 }

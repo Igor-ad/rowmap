@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\Tests\Unit\QueryBuilder;
 
 use Autodoctor\Rowmap\QueryBuilder\BaseQueryBuilder;
+use Autodoctor\Rowmap\QueryBuilder\MySQL\QueryBuilder as MySqlQueryBuilder;
 use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
 use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,7 +20,7 @@ abstract class QueryTestCase extends TestCase
     abstract public static function queries(): array;
 
     /** @var class-string<BaseQueryBuilder> builder that table() creates */
-    protected static string $builderClass = BaseQueryBuilder::class;
+    protected static string $builderClass = MySqlQueryBuilder::class;
 
     protected static function table(string $sql = ''): QueryBuilderInterface
     {

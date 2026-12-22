@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\Tests\Unit\QueryBuilder;
 
 use Autodoctor\Rowmap\QueryBuilder\BaseQueryBuilder;
+use Autodoctor\Rowmap\QueryBuilder\MySQL\QueryBuilder as MySqlQueryBuilder;
 use Autodoctor\Rowmap\QueryBuilder\PostgreSql\QueryBuilder as PostgreSqlQueryBuilder;
 use Autodoctor\Rowmap\QueryBuilder\SQLite\QueryBuilder as SqliteQueryBuilder;
 use Closure;
@@ -44,7 +45,7 @@ abstract class SharedQueryTestCase extends QueryTestCase
         try {
             $this->testBuildsQuery($build, $sql, $values);
         } finally {
-            self::$builderClass = BaseQueryBuilder::class;
+            self::$builderClass = MySqlQueryBuilder::class;
         }
     }
 }

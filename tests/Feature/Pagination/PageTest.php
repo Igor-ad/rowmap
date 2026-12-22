@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\Tests\Feature\Pagination;
 
+use Autodoctor\Rowmap\Enums\SortDirection;
 use Autodoctor\Rowmap\Exception\InvalidQueryException;
 use Autodoctor\Rowmap\Pagination\Page;
 use Autodoctor\Rowmap\Tests\Feature\DatabaseTestCase;
@@ -80,20 +81,12 @@ final class PageTest extends DatabaseTestCase
         bool $hasPrevious,
         bool $hasNext,
     ): void {
-        $page = $this->posts->getPage($perPage, $afterId, $beforeId, $filters, direction: 'DESC');
+        $page = $this->posts->getPage($perPage, $afterId, $beforeId, $filters, direction: SortDirection::Desc);
 
         $this->assertSame($ids, $page->items->pluck('id'));
         $this->assertSame($ids === [] ? null : $ids[0], $page->meta->firstId);
         $this->assertSame($hasPrevious, $page->meta->hasPrevious);
         $this->assertSame($hasNext, $page->meta->hasNext);
-    }
-
-    public function testUnknownDirectionThrows(): void
-    {
-        $this->expectException(InvalidQueryException::class);
-        $this->expectExceptionMessage("Unknown sort direction: 'newest'.");
-
-        $this->posts->getPage(direction: 'newest');
     }
 
     public function testPagesInARowGiveEveryRowOnce(): void

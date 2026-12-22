@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.8.7-green)
+![Release](https://img.shields.io/badge/Release_0.9.0-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -30,9 +30,8 @@ Requires PHP 8.4 or newer (tested on 8.4 and 8.5) and PDO with the driver of you
 `pdo_sqlite` or `pdo_pgsql`).
 
 What is not here at the moment: migrations, validation, events, soft deletes, casts, change tracking, a direct
-many-to-many relation (a pivot model with two relations does the job, see Relations), `upsert`, a transaction helper
-(transactions are the ones of your `PDO`). If you need most of these, take a full ORM. Some of them may come in
-later versions, see the [Roadmap](#roadmap).
+many-to-many relation (a pivot model with two relations does the job, see Relations), `upsert`. If you need most of these, take a full ORM.
+Some of them may come in later versions, see the [Roadmap](#roadmap).
 
 ## Contents
 
@@ -119,7 +118,7 @@ $users->getAllModels();                       // Collection
 $users->getModelsByIDs([1, 2]);
 $users->with('posts.author')->getAllModels(); // relations, nested ones too
 $users->getPage(15, afterId: 30);             // the next page
-$users->getPage(15, direction: 'DESC');             // the newest first
+$users->getPage(15, direction: SortDirection::Desc);  // the newest first
 $users->create($user);                        // returns the stored model
 ```
 
@@ -189,9 +188,9 @@ try {
 The builder works without models too:
 
 ```php
-use Autodoctor\Rowmap\QueryBuilder\BaseQueryBuilder;
+use Autodoctor\Rowmap\QueryBuilder\MySQL\QueryBuilder as MySqlQueryBuilder;
 
-$builder = BaseQueryBuilder::make('users')
+$builder = MySqlQueryBuilder::make('users')
     ->select(['id', 'name AS title'])->from()
     ->leftJoin('posts', 'userId', '=', 'id')
     ->where('posts.title', '!=', 'draft')
@@ -314,7 +313,7 @@ class UserRepository extends Repository
 }
 ```
 
-Selections return a `Collection`: `all()`, `first()`, `pluck()`, `count()`, `isEmpty()`, and it works in `foreach`
+Selections return a `Collection`: `all()`, `first()`, `last()`, `pluck()`, `count()`, `isEmpty()`, and it works in `foreach`
 and in `json_encode()`.
 
 ## Without models
@@ -560,14 +559,14 @@ match the filters (`null` when there are none). It costs two more queries, so it
 
 ### Filters and order
 
-Conditions go in `filters`, they are joined with `AND`, pass them with every page. `direction` is `ASC` (by default)
-or `DESC`, newest first. "After" and "before" follow the direction of the list, and so do `firstId` and `lastId`.
+Conditions go in `filters`, they are joined with `AND`, pass them with every page. `direction` is the enum `Autodoctor\Rowmap\Enums\SortDirection`:
+`Asc` (by default) or `Desc`, newest first. "After" and "before" follow the direction of the list, and so do `firstId` and `lastId`.
 
 ```php
 $filters = [['field' => 'userId', 'operator' => '=', 'value' => 1]];
 
-$newest = $posts->with('author')->getPage(15, filters: $filters, direction: 'DESC');
-$older = $posts->getPage(15, afterId: $newest->meta->lastId, filters: $filters, direction: 'DESC');
+$newest = $posts->with('author')->getPage(15, filters: $filters, direction: SortDirection::Desc);
+$older = $posts->getPage(15, afterId: $newest->meta->lastId, filters: $filters, direction: SortDirection::Desc);
 ```
 
 Pages are ordered by the key only, ordering by another column is not supported yet.
@@ -623,7 +622,7 @@ given ones. The parameters:
 | `$key` | the column that finds the row in `updateBatch`: `'id'` |
 | `$filters` | `['role' => 'admin', 'age' => 18]` for the `*Equal` methods, otherwise `[['field' => 'age', 'operator' => '>', 'value' => 18]]` |
 | `$fields` | `'*'`, a raw list `'id, age + 1 AS next'` or an array of columns `['id', 'name AS title']` |
-| `$direction` | `'ASC'` or `'DESC'` in any case |
+| `$direction` | `'ASC'` or `'DESC'` in any case (`orderBy`); `SortDirection` in `getPage` |
 | `$limit`, `$offset` | numbers: `limit(10)`, `limit(10, 20)` |
 | `$subQuery`, `$expressions` | raw SQL, not checked: never put user input there |
 | `$joinTable`, `$table`, `$groupByTable`, `$tableAlias1`, `$tableAlias2`, `$alias`, `$indexField`, `$indexName` | a name of a table, an alias or an index: letters, digits and `_` |
@@ -641,7 +640,7 @@ Comparison operators: `=`, `!=`, `<>`, `>`, `>=`, `<`, `<=`. Directions of `orde
 
 You do not choose the dialect: `$connection->query('users')` reads the driver of the `PDO` and returns the matching
 builder, and repositories use it, so the same code runs on all three databases. Another driver throws
-`UnsupportedDriverException`. `BaseQueryBuilder::make()` returns the MySQL builder. `rightJoin` needs SQLite 3.39 or newer.
+`UnsupportedDriverException`. Without a connection, call `make()` on the builder class of your dialect. `rightJoin` needs SQLite 3.39 or newer.
 
 PostgreSQL notes:
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\Tests\Unit\QueryBuilder;
 
 use Autodoctor\Rowmap\Exception\InvalidQueryException;
-use Autodoctor\Rowmap\QueryBuilder\BaseQueryBuilder;
+use Autodoctor\Rowmap\QueryBuilder\MySQL\QueryBuilder as MySqlQueryBuilder;
 use Autodoctor\Rowmap\QueryBuilder\PostgreSql\QueryBuilder as PostgreSqlQueryBuilder;
 use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
 use Autodoctor\Rowmap\QueryBuilder\SQLite\QueryBuilder as SqliteQueryBuilder;
@@ -19,7 +19,7 @@ final class StageTest extends TestCase
 {
     private static function users(): QueryBuilderInterface
     {
-        return BaseQueryBuilder::make('users');
+        return MySqlQueryBuilder::make('users');
     }
 
     public static function callsInAnyOrder(): array
@@ -119,7 +119,7 @@ final class StageTest extends TestCase
 
     public function testIndexHintStaysRightAfterTheTable(): void
     {
-        $builder = BaseQueryBuilder::make('users')->where('age', '>', 1)->useIndex('idx')->from()->select();
+        $builder = MySqlQueryBuilder::make('users')->where('age', '>', 1)->useIndex('idx')->from()->select();
 
         $this->assertSame(
             'SELECT * FROM `users` USE INDEX (`idx`) WHERE `users`.`age` > :param1;',
@@ -168,7 +168,7 @@ final class StageTest extends TestCase
 
     public function testRawSqlStartIsNotCheckedForRepeats(): void
     {
-        $builder = BaseQueryBuilder::make('users', 'SELECT u.* FROM users u')->select()->limit(1);
+        $builder = MySqlQueryBuilder::make('users', 'SELECT u.* FROM users u')->select()->limit(1);
 
         $this->assertSame('SELECT u.* FROM users uSELECT * LIMIT 1;', $builder->getSql());
     }

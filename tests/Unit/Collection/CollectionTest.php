@@ -54,6 +54,14 @@ final class CollectionTest extends TestCase
         $this->assertSame($expected, (new Collection($items))->first());
     }
 
+    #[DataProvider('itemSets')]
+    public function testLastIsTheItemWithTheLastKey(array $items): void
+    {
+        $expected = $items === [] ? null : $items[array_key_last($items)];
+
+        $this->assertSame($expected, (new Collection($items))->last());
+    }
+
     public static function jsonCases(): array
     {
         return [

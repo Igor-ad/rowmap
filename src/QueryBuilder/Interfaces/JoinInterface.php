@@ -8,7 +8,12 @@ use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
 
 interface JoinInterface
 {
-    public function join(string $joinTable, string $joinField, string $operator, string $field): QueryBuilderInterface;
+    public function join(
+        string $joinTable,
+        string $joinField,
+        string $operator,
+        string $field,
+    ): QueryBuilderInterface;
     public function leftJoin(
         string $joinTable,
         string $joinField,
