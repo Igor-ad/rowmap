@@ -12,6 +12,7 @@ use Autodoctor\Rowmap\Examples\Repositories\UserRepository;
 use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
 use PDO;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /** The same queries are executed on a real database and their results are compared */
 abstract class IntegrationTestCase extends TestCase
@@ -43,6 +44,43 @@ abstract class IntegrationTestCase extends TestCase
                 $this->connection->run($this->table($table)->insert($row));
             }
         }
+    }
+
+    public function testTransactionKeepsAllTheChangesOrNone(): void
+    {
+        $count = fn(): int => (int) $this->connection->fetchValue($this->table()->selectCount()->from());
+        $before = $count();
+
+        try {
+            $this->connection->transaction(function (): void {
+                $this->connection->run($this->table()->delete()->where('id', '>', 0));
+
+                throw new RuntimeException('stop');
+            });
+            $this->fail('The exception must arrive');
+        } catch (RuntimeException) {
+            $this->assertSame($before, $count());
+        }
+
+        $this->connection->transaction(
+            fn() => $this->connection->run($this->table()->delete()->where('id', '>', 0)),
+        );
+        $this->assertSame(0, $count());
+    }
+
+    public function testRolledBackSavepointKeepsTheOuterChanges(): void
+    {
+        $count = fn(): int => (int) $this->connection->fetchValue($this->table()->selectCount()->from());
+        $outer = $this->connection->beginTransaction();
+        $this->connection->run($this->table()->delete()->where('id', '=', 1));
+        $left = $count();
+        $inner = $this->connection->beginTransaction();
+        $this->connection->run($this->table()->delete()->where('id', '>', 0));
+        $inner->rollBack();
+
+        $this->assertSame($left, $count());
+        $outer->rollBack();
+        $this->assertSame($left + 1, $count());
     }
 
     protected function table(string $table = 'users'): QueryBuilderInterface
@@ -146,7 +184,7 @@ abstract class IntegrationTestCase extends TestCase
         $model->password = 'x';
 
         $this->assertSame(4, (int) $users->create($model)->id);
-        $this->assertCount(2, $users->paginate(2, 2));
+        $this->assertCount(2, $users->getPage(2, 2)->items);
         $this->assertCount(2, $users->with('posts')->getModel(1)->posts);
     }
 
@@ -167,7 +205,7 @@ abstract class IntegrationTestCase extends TestCase
 
     public function testReturnsModelsWithNestedRelations(): void
     {
-        $users = (new UserRepository($this->connection))->with('posts.author')->paginate(10);
+        $users = (new UserRepository($this->connection))->with('posts.author')->getPage(10)->items;
 
         $anna = ['id' => 1, 'name' => 'Anna', 'age' => 30, 'parentId' => null];
         $expected = [
@@ -195,7 +233,7 @@ abstract class IntegrationTestCase extends TestCase
 
         $users = (new UserRepository($this->connection))
             ->with('posts.author', 'profile', 'userRoles.role')
-            ->paginate(10);
+            ->getPage(10)->items;
 
         $this->assertSame(['Anna', 'Boris', 'Clara'], $users->pluck('name'));
         [$anna, $boris, $clara] = $users->all();

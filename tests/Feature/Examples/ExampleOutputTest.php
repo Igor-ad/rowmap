@@ -14,7 +14,7 @@ final class ExampleOutputTest extends DatabaseTestCase
 
     public function testShowOutputIsUpToDate(): void
     {
-        $users = $this->users->with('posts.author')->paginate(10);
+        $users = $this->users->with('posts.author')->getPage(10)->items;
 
         $this->assertSame(
             $this->expected('show.json'),

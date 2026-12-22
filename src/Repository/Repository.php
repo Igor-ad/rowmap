@@ -96,7 +96,7 @@ abstract class Repository
         return $this->get($builder)->first()
             ?? throw new ModelNotFoundException(
                 sprintf(
-                    '%s not found by %s: %s',
+                    '%s not found by %s: %s.',
                     $this->modelClass,
                     $field,
                     $id,
@@ -120,28 +120,9 @@ abstract class Repository
         return $this->get($this->query()->select($selectedFields)->from()->whereIn($field, $iDs));
     }
 
-    /** Next page: models with id greater than the last id of the previous page */
-    public function paginate(
-        int $perPage = self::PER_PAGE,
-        int|string|null $afterId = null,
-        array $filters = [],
-    ): Collection {
-        return $this->page('>', $afterId, 'ASC', $perPage, $filters);
-    }
-
-    /** Newest first: models with id less than the last id of the previous page */
-    public function paginateReverse(
-        int $perPage = self::PER_PAGE,
-        int|string|null $beforeId = null,
-        array $filters = [],
-    ): Collection {
-        return $this->page('<', $beforeId, 'DESC', $perPage, $filters);
-    }
-
     /**
-     * A page with the data about it (Page): by id forward or, with $beforeId, backward, in ascending order of id.
+     * A page with the data about it (Page): in the order of the key ($direction), after $afterId or before $beforeId.
      * With $withBounds the meta also has the smallest and the greatest key of the rows (two cheap queries).
-     * See paginate() and paginateReverse() for a plain collection.
      */
     public function getPage(
         int $perPage = self::PER_PAGE,
@@ -149,10 +130,11 @@ abstract class Repository
         int|string|null $beforeId = null,
         array $filters = [],
         bool $withBounds = false,
+        string $direction = 'ASC',
     ): Page {
         $paginator = new Paginator($this->connection, $this->modelClass, $this->withRelations(...));
 
-        return $paginator->page($perPage, $afterId, $beforeId, $filters, $withBounds);
+        return $paginator->page($perPage, $afterId, $beforeId, $filters, $withBounds, $direction);
     }
 
     protected function query(): QueryBuilderInterface
@@ -171,24 +153,5 @@ abstract class Repository
         (new RelationLoader($this->connection))->load($models, $this->relations);
 
         return new Collection($models);
-    }
-
-    private function page(
-        string $operator,
-        int|string|null $lastId,
-        string $direction,
-        int $perPage,
-        array $filters,
-    ): Collection
-    {
-        $builder = $this->query()->select()->from();
-
-        if ($lastId === null) {
-            $builder->whereMultiFilter($filters);
-        } else {
-            $builder->where($this->modelClass::KEY, $operator, $lastId)->andMultiFilterWhere($filters);
-        }
-
-        return $this->get($builder->orderBy($this->modelClass::KEY, $direction)->limit($perPage));
     }
 }

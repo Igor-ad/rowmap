@@ -12,8 +12,8 @@ use Closure;
 
 /**
  * Pages by the key of the model (Model::KEY, id by default) in the keyset way: the cursor is a border, the row with
- * that key may not exist any more. Pages always go in ascending order of the key, a page before a cursor is turned
- * over after the query.
+ * that key may not exist any more. "After" and "before" follow the direction of the list, a page before a cursor is
+ * turned over after the query.
  */
 readonly class Paginator
 {
@@ -31,18 +31,31 @@ readonly class Paginator
         int|string|null $beforeId = null,
         array $filters = [],
         bool $withBounds = false,
+        string $direction = 'ASC',
     ): Page {
         if ($perPage < 1) {
-            throw new InvalidQueryException('The page size must be at least 1');
+            throw new InvalidQueryException('The page size must be at least 1.');
         }
 
         if ($afterId !== null && $beforeId !== null) {
-            throw new InvalidQueryException('A page is requested after an id or before an id, not both');
+            throw new InvalidQueryException('A page is requested after an id or before an id, not both.');
         }
 
+        $descending = match (strtoupper($direction)) {
+            'ASC' => false,
+            'DESC' => true,
+            default => throw new InvalidQueryException(sprintf("Unknown sort direction: '%s'.", $direction)),
+        };
+        [$after, $before] = $descending ? ['<', '>'] : ['>', '<'];
         $backward = $beforeId !== null;
         $cursor = $backward ? $beforeId : $afterId;
-        $models = $this->fetch($backward ? '<' : '>', $cursor, $backward, $perPage, $filters);
+        $models = $this->fetch(
+            $backward ? $before : $after,
+            $cursor,
+            $descending !== $backward ? 'DESC' : 'ASC',
+            $perPage,
+            $filters,
+        );
         $hasMore = count($models) > $perPage;
         $models = array_slice($models, 0, $perPage);
         $backward && $models = array_reverse($models);
@@ -51,8 +64,8 @@ readonly class Paginator
         $firstId = $models === [] ? null : $models[0]->{$key};
         $lastId = $models === [] ? null : $models[array_key_last($models)]->{$key};
 
-        $hasPrevious = $backward ? $hasMore : $this->existsBeyond('<', $firstId, $afterId, $filters);
-        $hasNext = $backward ? $this->existsBeyond('>', $lastId, $beforeId, $filters) : $hasMore;
+        $hasPrevious = $backward ? $hasMore : $this->existsBeyond($before, $firstId, $afterId, $filters);
+        $hasNext = $backward ? $this->existsBeyond($after, $lastId, $beforeId, $filters) : $hasMore;
 
         return new Page(
             ($this->loadRelations)($models),
@@ -79,17 +92,22 @@ readonly class Paginator
     }
 
     /** One row more than the page: it tells whether there is another page */
-    private function fetch(string $operator, int|string|null $id, bool $backward, int $perPage, array $filters): array
-    {
+    private function fetch(
+        string $operator,
+        int|string|null $id,
+        string $order,
+        int $perPage,
+        array $filters,
+    ): array {
         $builder = $this->query()->select()->from();
         $this->addConditions($builder, $operator, $id, $filters);
-        $builder->orderBy($this->modelClass::KEY, $backward ? 'DESC' : 'ASC')->limit($perPage + 1);
+        $builder->orderBy($this->modelClass::KEY, $order)->limit($perPage + 1);
 
         return $this->connection->fetchModels($builder, $this->modelClass);
     }
 
     /**
-     * Whether a row beyond the page exists: before its first row ('<') or after its last row ('>'). An empty
+     * Whether a row beyond the page exists: the operator says on which side of the edge. An empty
      * page has no edge, then the cursor itself is the border and a row with its key counts too. Without a cursor the
      * page starts at the very beginning or end, so nothing is beyond it.
      */

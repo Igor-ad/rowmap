@@ -25,25 +25,57 @@ final class UsersEndpointTest extends DatabaseTestCase
         $boris = ['id' => 2, 'name' => 'Boris'];
         $clara = ['id' => 3, 'name' => 'Clara'];
         $required = ['error' => 'name and password are required'];
-        $notFound = fn(int $id) => ['error' => User::class . ' not found by id: ' . $id];
+        $notFound = fn(int $id) => ['error' => User::class . ' not found by id: ' . $id . '.'];
+        $list = fn(array $users, int $perPage, bool $hasNext = false, bool $hasPrevious = false) => [
+            'data' => $users,
+            'meta' => [
+                'perPage' => $perPage,
+                'count' => count($users),
+                'firstId' => $users[0]['id'] ?? null,
+                'lastId' => $users === [] ? null : $users[count($users) - 1]['id'],
+                'hasNext' => $hasNext,
+                'hasPrevious' => $hasPrevious,
+                'minId' => null,
+                'maxId' => null,
+            ],
+        ];
 
         return [
-            'list' => ['GET', '/users', [], [], 200, ['data' => [$anna, $boris, $clara]]],
-            'list, page size' => ['GET', '/users', ['perPage' => '2'], [], 200, ['data' => [$anna, $boris]]],
-            'list, next page' => ['GET', '/users', ['perPage' => '2', 'after' => '2'], [], 200, ['data' => [$clara]]],
-            'list, page size below the minimum' => ['GET', '/users', ['perPage' => '0'], [], 200, ['data' => [$anna]]],
-            'list, page size above the maximum' => [
-                'GET', '/users', ['perPage' => '1000'], [], 200, ['data' => [$anna, $boris, $clara]],
+            'list' => ['GET', '/users', [], [], 200, $list([$anna, $boris, $clara], 15)],
+            'list, page size' => ['GET', '/users', ['perPage' => '2'], [], 200, $list([$anna, $boris], 2, true)],
+            'list, next page' => [
+                'GET', '/users', ['perPage' => '2', 'after' => '2'], [], 200, $list([$clara], 2, false, true),
             ],
-            'list, nothing after the last' => ['GET', '/users', ['after' => '3'], [], 200, ['data' => []]],
-            'list, with relations' => ['GET', '/users', ['perPage' => '1', 'with' => 'posts'], [], 200, ['data' => [
-                $anna + ['posts' => [
-                    ['id' => 1, 'userId' => 1, 'title' => 'first'],
-                    ['id' => 2, 'userId' => 1, 'title' => 'second'],
-                ]],
-            ]]],
+            'list, newest first' => [
+                'GET', '/users', ['perPage' => '2', 'sort' => '-id'], [], 200, $list([$clara, $boris], 2, true),
+            ],
+            'list, newest first, next page' => [
+                'GET', '/users', ['perPage' => '2', 'sort' => '-id', 'after' => '2'], [], 200,
+                $list([$anna], 2, false, true),
+            ],
+            'list, unknown sort' => [
+                'GET', '/users', ['sort' => 'name'], [], 400, ['error' => 'sort must be id or -id'],
+            ],
+            'list, page size below the minimum' => [
+                'GET', '/users', ['perPage' => '0'], [], 200, $list([$anna], 1, true),
+            ],
+            'list, page size above the maximum' => [
+                'GET', '/users', ['perPage' => '1000'], [], 200, $list([$anna, $boris, $clara], 100),
+            ],
+            'list, nothing after the last' => [
+                'GET', '/users', ['after' => '3'], [], 200, $list([], 15, false, true),
+            ],
+            'list, with relations' => [
+                'GET', '/users', ['perPage' => '1', 'with' => 'posts'], [], 200,
+                $list([
+                    $anna + ['posts' => [
+                        ['id' => 1, 'userId' => 1, 'title' => 'first'],
+                        ['id' => 2, 'userId' => 1, 'title' => 'second'],
+                    ]],
+                ], 1, true),
+            ],
             'list, unknown relation' => [
-                'GET', '/users', ['with' => 'nope'], [], 400, ['error' => "Unknown relation: 'nope'"],
+                'GET', '/users', ['with' => 'nope'], [], 400, ['error' => "Unknown relation: 'nope'."],
             ],
             'show' => ['GET', '/users/2', [], [], 200, ['data' => $boris]],
             'show, with nested relations' => [

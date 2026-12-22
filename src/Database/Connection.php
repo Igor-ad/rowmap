@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\Database;
 
 use Autodoctor\Rowmap\Database\Concerns\FetchesRows;
+use Autodoctor\Rowmap\Database\Concerns\RunsTransactions;
 use Autodoctor\Rowmap\Database\Concerns\WritesBatches;
+use Autodoctor\Rowmap\Database\Transaction\TransactionManager;
 use Autodoctor\Rowmap\DTO\ParamDto;
 use Autodoctor\Rowmap\Exception\UnsupportedDriverException;
 use Autodoctor\Rowmap\QueryBuilder\MySQL\QueryBuilder as MySqlQueryBuilder;
@@ -15,18 +17,18 @@ use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
 use PDO;
 use PDOStatement;
 
-/**
- * Executes built queries on a PDO connection provided by the application.
- * The reading methods (fetch*) and the batch writing are in the traits.
- */
 readonly class Connection
 {
     use FetchesRows;
+    use RunsTransactions;
     use WritesBatches;
+
+    private TransactionManager $transactions;
 
     public function __construct(private PDO $pdo)
     {
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $this->transactions = new TransactionManager($pdo);
     }
 
     public function query(string $table, string $sql = ''): QueryBuilderInterface
@@ -39,7 +41,7 @@ readonly class Connection
             'pgsql' => PostgreSqlQueryBuilder::make($table, $sql),
             default => throw new UnsupportedDriverException(
                 sprintf(
-                    'Unsupported PDO driver: %s',
+                    'Unsupported PDO driver: %s.',
                     $driver,
                 )
             ),

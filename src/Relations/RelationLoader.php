@@ -28,7 +28,7 @@ readonly class RelationLoader
             $relation = $models[0]::relations()[$name]
                 ?? throw new UnknownRelationException(
                     sprintf(
-                        "Unknown relation: '%s'",
+                        "Unknown relation: '%s'.",
                         $name,
                     )
                 );

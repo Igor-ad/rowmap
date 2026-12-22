@@ -111,7 +111,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
             if ($stage->onceName() !== null && count($this->parts[$stage->value] ?? []) > 1) {
                 throw new InvalidQueryException(
                     sprintf(
-                        'A query has only one %s, it was added more than once',
+                        'A query has only one %s, it was added more than once.',
                         $stage->onceName(),
                     )
                 );
@@ -130,7 +130,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
             '=' => '=',
             default => throw new InvalidQueryException(
                 sprintf(
-                    "Unknown operator: '%s'",
+                    "Unknown operator: '%s'.",
                     $operator,
                 )
             ),
@@ -145,7 +145,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
         if (preg_match('/\A\w+\z/u', $name) !== 1) {
             throw new InvalidQueryException(
                 sprintf(
-                    "Invalid identifier: '%s'",
+                    "Invalid identifier: '%s'.",
                     $name,
                 )
             );
@@ -178,7 +178,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
         if (!is_array($row) || count($row) !== count($fields)) {
             throw new InvalidQueryException(
                 sprintf(
-                    '%s() needs every row to have the columns: %s',
+                    '%s() needs every row to have the columns: %s.',
                     $method,
                     implode(', ', $fields),
                 )
@@ -190,7 +190,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
                 ? $row[$field]
                 : throw new InvalidQueryException(
                     sprintf(
-                        "%s() found a row without the column '%s'",
+                        "%s() found a row without the column '%s'.",
                         $method,
                         $field,
                     )
@@ -204,7 +204,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
         if ($values === []) {
             throw new InvalidQueryException(
                 sprintf(
-                    '%s() needs at least one value',
+                    '%s() needs at least one value.',
                     $method,
                 )
             );
@@ -218,7 +218,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
             'DESC' => 'DESC',
             default => throw new InvalidQueryException(
                 sprintf(
-                    "Unknown sort direction: '%s'",
+                    "Unknown sort direction: '%s'.",
                     $direction,
                 )
             ),

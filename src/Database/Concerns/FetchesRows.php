@@ -24,19 +24,22 @@ trait FetchesRows
         return $this->run($builder)->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /** @return object[] */
+    /**
+     * @return object[]
+     */
     public function fetchObjects(QueryBuilderInterface $builder): array
     {
         return $this->run($builder)->fetchAll(PDO::FETCH_OBJ);
     }
 
-    /** @return array<string, mixed>|null the first row, or null when there is none */
+    /**
+     * @return array<string, mixed>|null
+     */
     public function fetchOne(QueryBuilderInterface $builder): ?array
     {
         return $this->run($builder)->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    /** The first column of the first row: COUNT(*), MAX(id), ... Null when there is no row. */
     public function fetchValue(QueryBuilderInterface $builder): mixed
     {
         $value = $this->run($builder)->fetchColumn();
@@ -44,13 +47,17 @@ trait FetchesRows
         return $value === false ? null : $value;
     }
 
-    /** @return array<int, mixed> the first column of every row: [1, 2, 3] */
+    /**
+     * @return array<int, mixed> the first column of every row: [1, 2, 3] 
+     */
     public function fetchColumn(QueryBuilderInterface $builder): array
     {
         return $this->run($builder)->fetchAll(PDO::FETCH_COLUMN);
     }
 
-    /** @return array<int|string, mixed> the first column as the key, the second as the value: [id => name] */
+    /**
+     * @return array<int|string, mixed> the first column as the key, the second as the value: [id => name]
+     */
     public function fetchKeyPair(QueryBuilderInterface $builder): array
     {
         return $this->run($builder)->fetchAll(PDO::FETCH_KEY_PAIR);

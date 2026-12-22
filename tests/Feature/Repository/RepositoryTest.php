@@ -116,7 +116,7 @@ final class RepositoryTest extends DatabaseTestCase
     #[DataProvider('forwardPages')]
     public function testPaginatesForward(int $perPage, ?int $afterId, array $filters, array $ids): void
     {
-        $this->assertSame($ids, $this->posts->paginate($perPage, $afterId, $filters)->pluck('id'));
+        $this->assertSame($ids, $this->posts->getPage($perPage, $afterId, filters: $filters)->items->pluck('id'));
     }
 
     public static function backwardPages(): array
@@ -133,7 +133,9 @@ final class RepositoryTest extends DatabaseTestCase
     #[DataProvider('backwardPages')]
     public function testPaginatesBackward(int $perPage, ?int $beforeId, array $filters, array $ids): void
     {
-        $this->assertSame($ids, $this->posts->paginateReverse($perPage, $beforeId, $filters)->pluck('id'));
+        $page = $this->posts->getPage($perPage, $beforeId, filters: $filters, direction: 'desc');
+
+        $this->assertSame($ids, $page->items->pluck('id'));
     }
 
     public function testDefaultPageSize(): void
@@ -142,8 +144,8 @@ final class RepositoryTest extends DatabaseTestCase
             $this->pdo->exec("INSERT INTO posts VALUES ($number, 1, 'p$number')");
         }
 
-        $this->assertCount($this->posts::PER_PAGE, $this->posts->paginate());
-        $this->assertCount($this->posts::PER_PAGE, $this->posts->paginateReverse());
+        $this->assertCount($this->posts::PER_PAGE, $this->posts->getPage()->items);
+        $this->assertCount($this->posts::PER_PAGE, $this->posts->getPage(direction: 'DESC')->items);
     }
 
     public static function newPosts(): array

@@ -57,6 +57,45 @@ final class PageTest extends DatabaseTestCase
         $this->assertSame($hasNext, $page->meta->hasNext);
     }
 
+    public static function descendingPages(): array
+    {
+        return [
+            // perPage, afterId, beforeId, filters, ids, hasPrevious, hasNext
+            'first page' => [2, null, null, [], [4, 3], false, true],
+            'after a row' => [2, 3, null, [], [2, 1], true, false],
+            'after the last row' => [2, 1, null, [], [], true, false],
+            'before a row' => [2, null, 2, [], [4, 3], false, true],
+            'before the last row' => [2, null, 1, [], [3, 2], true, true],
+            'filtered' => [1, null, null, self::OF_USER_ONE, [2], false, true],
+        ];
+    }
+
+    #[DataProvider('descendingPages')]
+    public function testDescendingPageAndItsMeta(
+        int $perPage,
+        ?int $afterId,
+        ?int $beforeId,
+        array $filters,
+        array $ids,
+        bool $hasPrevious,
+        bool $hasNext,
+    ): void {
+        $page = $this->posts->getPage($perPage, $afterId, $beforeId, $filters, direction: 'DESC');
+
+        $this->assertSame($ids, $page->items->pluck('id'));
+        $this->assertSame($ids === [] ? null : $ids[0], $page->meta->firstId);
+        $this->assertSame($hasPrevious, $page->meta->hasPrevious);
+        $this->assertSame($hasNext, $page->meta->hasNext);
+    }
+
+    public function testUnknownDirectionThrows(): void
+    {
+        $this->expectException(InvalidQueryException::class);
+        $this->expectExceptionMessage("Unknown sort direction: 'newest'.");
+
+        $this->posts->getPage(direction: 'newest');
+    }
+
     public function testPagesInARowGiveEveryRowOnce(): void
     {
         $ids = [];

@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.8.6-green)
+![Release](https://img.shields.io/badge/Release_0.8.7-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -33,6 +33,33 @@ What is not here at the moment: migrations, validation, events, soft deletes, ca
 many-to-many relation (a pivot model with two relations does the job, see Relations), `upsert`, a transaction helper
 (transactions are the ones of your `PDO`). If you need most of these, take a full ORM. Some of them may come in
 later versions, see the [Roadmap](#roadmap).
+
+## Contents
+
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [A JSON API endpoint (usage example)](#a-json-api-endpoint-usage-example)
+- [Query builder](#query-builder)
+  - [Raw SQL and the fluent syntax](#raw-sql-and-the-fluent-syntax)
+  - [Safety](#safety)
+- [Custom query methods in repositories](#custom-query-methods-in-repositories)
+- [Without models](#without-models)
+- [Batch insert and update](#batch-insert-and-update)
+- [Transactions](#transactions)
+  - [Automatic transaction](#automatic-transaction)
+  - [Manual transaction](#manual-transaction)
+  - [Common rules](#common-rules)
+- [Relations](#relations)
+- [Dynamic properties of a model](#dynamic-properties-of-a-model)
+- [Pagination](#pagination)
+  - [Filters and order](#filters-and-order)
+  - [Another key column](#another-key-column)
+- [Method reference](#method-reference)
+- [Databases](#databases)
+- [Exceptions](#exceptions)
+- [Tests](#tests)
+- [Roadmap](#roadmap)
+- [License](#license)
 
 ## Installation
 
@@ -91,16 +118,17 @@ $users->getModel(1);                          // or throws ModelNotFoundExceptio
 $users->getAllModels();                       // Collection
 $users->getModelsByIDs([1, 2]);
 $users->with('posts.author')->getAllModels(); // relations, nested ones too
-$users->paginate(perPage: 15, afterId: 30);   // the next page
-$users->paginateReverse(perPage: 15);         // the newest first
+$users->getPage(15, afterId: 30);             // the next page
+$users->getPage(15, direction: 'DESC');             // the newest first
 $users->create($user);                        // returns the stored model
 ```
 
 `Connection` switches the given `PDO` to exception error mode and picks the builder of its driver.
 
-## A JSON API endpoint
+## A JSON API endpoint (usage example)
 
-[examples/Api/UsersEndpoint.php](examples/Api/UsersEndpoint.php) is a complete JSON API of users on top of one
+The endpoint is not a part of the library. [examples/Api/UsersEndpoint.php](examples/Api/UsersEndpoint.php) is a ready
+example: a JSON API of users on top of one
 repository: list with pagination and relations, show, create, update, delete, with the status codes (200, 201, 204,
 400, 404, 405, 422). It knows nothing about HTTP globals, so any router can call it, and it is tested without a
 server. [examples/api.php](examples/api.php) runs it on the built-in server:
@@ -134,7 +162,7 @@ The answer to `GET /users?perPage=2&with=posts` is in [examples/output/api-users
 
 | Request | Answer |
 |---|---|
-| `GET /users?after=30&perPage=20&with=posts` | `200`, a page of users with their posts, passwords are not in the JSON |
+| `GET /users?after=30&perPage=20&sort=-id&with=posts` | `200`, a page of users with their posts in `data` and `meta`; `sort` is `id` or `-id` |
 | `GET /users/5?with=posts.author` | `200`, the user with nested relations, `404` if there is none |
 | `POST /users` | `201` and the stored model with its new id, `422` if a field is missing |
 | `PATCH /users/5` | `200` and the changed model |
@@ -147,7 +175,7 @@ The core of it, a handler is a few lines:
 try {
     $users = (new UserRepository($connection))->with('posts');
 
-    echo json_encode(['data' => $users->paginate(perPage: 20, afterId: 30)]);
+    echo json_encode($users->getPage(perPage: 20, afterId: 30));
     echo json_encode(['data' => $users->getModel(5)]);
 } catch (ModelNotFoundException) {
     http_response_code(404);
@@ -357,7 +385,7 @@ $users->updateBatch($loadedUsers);                // the key is a property of th
   named placeholder: 10000 of them take about 20 times longer than 2000). The limits of the databases
   (32766 placeholders in SQLite, 65535 in PostgreSQL, the packet size in MySQL) are never reached.
 - **Transaction.** All chunks are saved in one transaction: either every row or none. If a transaction is already
-  open, the chunks join it, and committing or rolling back stays with you.
+  open, the chunks go into its savepoint, and committing the whole transaction stays with you.
 - **Columns.** The first row defines the columns, every other row must have exactly the same ones (the order does
   not matter). A broken row throws `InvalidQueryException` before anything is sent to the database, an empty list
   too. In `updateBatch` every row must also have the key column and at least one more.
@@ -368,6 +396,59 @@ $users->updateBatch($loadedUsers);                // the key is a property of th
 - **Builder.** `insertBatch($rows)` and `updateBatch($rows, $key = 'id')` are also methods of the builder when you
   need one query and your own chunks: `$connection->run($connection->query('posts')->insertBatch($rows))`.
   `updateBatch` is a complete query, no conditions are added after it.
+## Transactions
+
+There are two ways, with the same rules.
+
+| Way | Methods | Who ends the transaction | When to use |
+|---|---|---|---|
+| Automatic | `transaction(Closure)` | the library | all the changes are saved or none |
+| Manual | `beginTransaction()`, `commit()`, `rollBack()` | your code | you decide where to commit and roll back |
+
+### Automatic transaction
+
+```php
+$id = $connection->transaction(function () use ($users, $posts, $user, $post) {
+    $post->userId = $users->create($user)->id;
+
+    return $posts->create($post)->id;
+});
+```
+
+The transaction is committed when the callback returns, and the method returns what the callback returned. If the
+callback throws, the changes are rolled back and the exception goes on.
+
+### Manual transaction
+
+`beginTransaction()` returns a `Transaction` object, your code has to end it:
+
+```php
+$transaction = $connection->beginTransaction();
+
+try {
+    $users->create($user);
+    $posts->create($post);
+    $transaction->commit();
+} catch (Throwable $exception) {
+    $transaction->rollBack();
+
+    throw $exception;
+}
+```
+
+### Common rules
+
+A transaction begun inside an open one is a savepoint: its `rollBack()` undoes only its own changes, its
+`commit()` keeps them until the outer transaction ends. The same holds for nested `transaction()` calls and
+for a transaction you opened with `PDO` yourself. Inner transactions are ended first: committing an outer
+one before them throws `TransactionException`, rolling it back undoes them too. A transaction is not rolled
+back by itself when the object is destroyed. If `commit()` fails because the connection is lost, the server
+may or may not have saved the changes.
+
+Choosing the engine of the tables is your responsibility: `rollBack()` does not undo changes in non-transactional tables
+(`MyISAM` in MySQL), and the library does not check it.
+Avoid DDL statements (`TRUNCATE` too) on MySQL tables inside a transaction: they commit it implicitly.
+
 ## Relations
 
 `new Relation(class, key of this model, key of the related one = 'id', many: false)`. A relation is declared in the
@@ -378,10 +459,11 @@ model that **has the key**, and `many` says what comes back.
 | One to many | `new Relation(Post::class, 'id', 'userId', many: true)` in `User` | `$user->posts`, a `Collection`, empty without posts |
 | Many to one | `new Relation(User::class, 'userId')` in `Post` | `$post->author`, a model or `null` |
 | One to one | `new Relation(Profile::class, 'id', 'userId')` in `User`, and `new Relation(User::class, 'userId')` in `Profile` | `$user->profile` and `$profile->user`, a model or `null` |
+| Many to many | through the model of the table of links: `userRoles` in `User`, `role` in `UserRole` | `$user->userRoles`, every link has `$link->role` |
 
-Only these kinds are supported: one to many, many to one and one to one, all by the equality of two keys. A
-polymorphic relation and a relation that declares itself as many to many do not exist, but **many to many is made of
-two relations through the table of links**, and it needs nothing else: a model of that table and the relations to it.
+Every relation is built on the equality of two keys, there are no polymorphic relations. **A many to many relation**
+is made of two relations through the model of the table of links. There is no direct `$user->roles`: the roles are
+read through the linking model.
 
 ```php
 class UserRole extends Model                      // the table user_roles: id, userId, roleId
@@ -418,19 +500,20 @@ tests `RelationLoaderTest` and `UserRoleRepositoryTest` show every kind with dat
 $users->with('posts')->getAllModels();           // $user->posts is a Collection
 $posts->with('author')->getAllModels();          // $post->author is a model or null
 $users->with('posts.author.posts')->getModel(1); // as deep as needed, a query for every level
-$users->with('posts', 'profile')->paginate(15);  // several relations
+$users->with('posts', 'profile')->getPage(15);   // several relations
 ```
 
 Each relation is loaded with one query, a model that is used many times is loaded once. If you do not select all
 columns, include the ones the relations are built on. An unknown name throws `UnknownRelationException`.
 
-### Columns without a property
+## Dynamic properties of a model
 
-`Model` has the `#[\AllowDynamicProperties]` attribute, so a column that the class does not declare (an alias,
-a joined or a newly added column) becomes a public property without a warning. Such a property appears in
+Dynamic properties, the fields without a declared property, are supported by default. `Model` has the
+`#[\AllowDynamicProperties]` attribute, so a field that the class does not declare (an alias, a joined or a newly
+added field) becomes a public property without a warning. Such a property appears in
 JSON unless it is listed in `$hidden`.
 
-PHP does not let a child class remove the attribute. For a strict model add `__set()`:
+**Strict models.** PHP does not let a child class remove the attribute, so add `__set()`:
 
 ```php
 public function __set(string $name, mixed $value): void
@@ -441,80 +524,55 @@ public function __set(string $name, mixed $value): void
 
 ## Pagination
 
-Pagination is by `id` (keyset): the next page is "the models with `id` greater than the last one of the previous
-page". This is the alternative to the classic pagination for **huge tables that change quickly**.
+`getPage()` returns a `Page`: the models (`items`) and the data about the page (`meta`). Pages go by the key of the
+model (keyset): the next page is "the models after the last key of this one". This is the alternative to the classic
+pagination for **huge tables that change quickly**.
 
 - **It stays fast.** A classic page (`LIMIT 20 OFFSET 1000000`) makes the database walk through a million rows and
-  throw them away, and the number of pages needs `SELECT COUNT(*)` over the whole table. Both get slower with every
-  added row. Here the query is `WHERE id > :last ORDER BY id LIMIT 20`: the database jumps to `:last` by the index of
-  the primary key and reads 20 rows, so the time does not depend on the depth of the page or the size of the table.
-  There is no query that counts the rows.
+  throw them away, and the number of pages needs `SELECT COUNT(*)` over the whole table. Here the query is
+  `WHERE id > :last ORDER BY id LIMIT 21`: the database jumps to `:last` by the index, so the time does not depend on
+  the depth of the page or the size of the table.
 - **It is stable.** Rows added while a client reads page after page neither shift the pages nor repeat models.
-- **The exact number of pages is not needed there.** On a huge table that is filled all the time the total is stale
-  as soon as it is counted, so an exact count and page numbers lose their meaning. A feed, "load more" and an endless
-  scroll need only "what is after this one".
 
-The price: no jump to the page number N and no total.
-
-The only thing to keep is the `id` of the last model of the page: a client sends it back in the next request (the
-endpoint above reads it as `after`). It is the `id` of the last model you got, not the `lastInsertId()` of PDO, which
-is the key that a new row got after an `INSERT`.
+The price: no jump to the page number N, no total and no number of pages. For a small table where they are wanted,
+write your own method with `limit($perPage, $offset)`.
 
 ```php
-$page = $posts->paginate(perPage: 15);                 // the first page, oldest first
-$ids = $page->pluck('id');
-$next = $posts->paginate(perPage: 15, afterId: end($ids));
-
-$newest = $posts->paginateReverse(perPage: 15);        // newest first
-$older = $posts->paginateReverse(15, beforeId: 120);   // models with id less than 120
-```
-
-A page shorter than `perPage` (or an empty one) is the last one. Conditions go in `filters`, they are added to
-the condition on `id`:
-
-```php
-$users->paginate(15, afterId: 30, filters: [
-    ['field' => 'role', 'operator' => '=', 'value' => 'admin'],
-    ['field' => 'age', 'operator' => '>=', 'value' => 18],
-]);
-```
-
-The default page size is `Repository::PER_PAGE` (15). It needs an `id` that grows (auto increment). Check `perPage`
-that comes from a request, the endpoint above keeps it between 1 and 100. For a small table where page numbers are
-wanted, write your own method with `limit($perPage, $offset)`.
-
-### A page with the data about it
-
-There are two kinds of pagination, choose by what you need:
-
-| Method | Returns | When |
-|---|---|---|
-| `paginate()`, `paginateReverse()` | `Collection` of models | a plain page, you track the last id yourself |
-| `getPage()` | `Page`: `items` and `meta` | the client needs to know if there is a next or a previous page |
-
-`getPage($perPage, $afterId, $beforeId, $filters)` goes by the same `id`, without `COUNT(*)`. Pages always come in
-ascending order of `id`: `afterId` gives the page after it, `beforeId` the page before it (do not pass both). The
-cursor is a border, not a row: the row with that `id` may be deleted already, the page starts with the next one that
-exists, filters included.
-
-```php
-$page = $posts->getPage(perPage: 15);
-$page->items;                                   // Collection of models
-$page->meta->hasNext;                           // is there a page after this one
+$page = $posts->getPage(perPage: 15);                  // the first page
+$page->items;                                          // Collection of models
+$page->meta->hasNext;                                  // is there a page after this one
 $next = $posts->getPage(15, afterId: $page->meta->lastId);
-$previous = $posts->getPage(15, beforeId: $page->meta->firstId);
+$previous = $posts->getPage(15, beforeId: $next->meta->firstId);
 
 json_encode($page);   // {"data": [...], "meta": {"perPage": 15, "count": 15, "firstId": 1, "lastId": 15, ...}}
 ```
 
+`getPage($perPage, $afterId, $beforeId, $filters, $withBounds, $direction)`: `afterId` gives the page after that key,
+`beforeId` the page before it (do not pass both). The cursor is a border, not a row: the row with that key may be
+deleted already. The default page size is `Repository::PER_PAGE` (15). Check `perPage` that comes from a request,
+the endpoint above keeps it between 1 and 100.
+
 `meta` has `perPage`, `count` (rows on this page), `firstId`, `lastId` (`null` for an empty page), `hasNext` and
-`hasPrevious`. There is no total and no number of pages: they need `COUNT(*)`. One extra row is read to know
-`hasNext`, and one more query by the index tells `hasPrevious`.
+`hasPrevious`. One extra row is read to know about one side, and one more query by the index tells the other.
 
 With `withBounds: true` the meta also has `minId` and `maxId`: the smallest and the greatest key of the rows that
-match the filters (`null` when there are none). They show where the table starts and ends, for example to jump to
-the start or to draw a rough scrollbar. It costs two more queries, which read the ends of the index, so it is off by
-default.
+match the filters (`null` when there are none). It costs two more queries, so it is off by default.
+
+### Filters and order
+
+Conditions go in `filters`, they are joined with `AND`, pass them with every page. `direction` is `ASC` (by default)
+or `DESC`, newest first. "After" and "before" follow the direction of the list, and so do `firstId` and `lastId`.
+
+```php
+$filters = [['field' => 'userId', 'operator' => '=', 'value' => 1]];
+
+$newest = $posts->with('author')->getPage(15, filters: $filters, direction: 'DESC');
+$older = $posts->getPage(15, afterId: $newest->meta->lastId, filters: $filters, direction: 'DESC');
+```
+
+Pages are ordered by the key only, ordering by another column is not supported yet.
+
+### Another key column
 
 The pages go by the column `Model::KEY` (`id` by default). If your table is keyed by another column, name it in the
 model, next to the table. The column must be unique and sortable, better with an index (a primary or a `UNIQUE`
@@ -593,7 +651,7 @@ PostgreSQL notes:
 
 ## Exceptions
 
-Every exception of the package implements `QueryBuilderException`: `InvalidQueryException`, `UnknownRelationException`, `ModelNotFoundException`, `UnsupportedDriverException`. Database errors arrive as `PDOException`.
+Every exception of the package implements `QueryBuilderException`: `InvalidQueryException`, `UnknownRelationException`, `ModelNotFoundException`, `UnsupportedDriverException`, `TransactionException`. Database errors arrive as `PDOException`.
 
 ## Tests
 
@@ -660,7 +718,7 @@ Ideas for the next versions, not promises:
 
 - `upsert`: insert or update in one query (`ON DUPLICATE KEY UPDATE` in MySQL, `ON CONFLICT` in SQLite and
   PostgreSQL), also in batches.
-- A transaction helper on the connection: `$connection->transaction(fn () => ...)` with commit and rollback.
+- Migrations: creating and changing tables with versions.
 - More for pagination: a window of the neighbour pages (`12 13 14`, `8 7 6`) and a page ordered by another column
   than `id` (by a pair of the value and `id`).
 - Renaming of tables: `renameTable($from, $to)` and an atomic swap of tables (`RENAME TABLE a TO b, c TO a` in MySQL,
@@ -668,7 +726,7 @@ Ideas for the next versions, not promises:
 - Full-text search: `MATCH ... AGAINST` in MySQL, `fts5` in SQLite, `to_tsvector` in PostgreSQL.
 - More kinds of relations and conditions on request.
 
-The batch methods are the foundation for the first two.
+The batch methods and transactions are the foundation for `upsert` and migrations.
 
 ## License
 

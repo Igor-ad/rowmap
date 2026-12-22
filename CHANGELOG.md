@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.7]
+
+- `Connection::transaction()`: runs a callback in a transaction, commits its changes or rolls them back.
+- `Connection::beginTransaction()` returns a `Transaction` with `commit()` and `rollBack()`; nested ones are
+  savepoints. `insertBatch()` and `updateBatch()` inside an open transaction use a savepoint too.
+- `TransactionException` for a wrong order of ending transactions.
+- `getPage()` takes `direction` (`ASC` or `DESC`).
+- **Removed** `paginate()` and `paginateReverse()`: use `getPage(...)->items`, newest first with
+  `direction: 'DESC'` and `afterId` instead of `beforeId`.
+
 ## [0.8.6]
 
 - Pagination with the data about the page: `Repository::getPage()` returns `Page` with `items` and `Meta`

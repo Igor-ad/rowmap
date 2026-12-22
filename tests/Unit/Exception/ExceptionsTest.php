@@ -7,9 +7,11 @@ namespace Autodoctor\Rowmap\Tests\Unit\Exception;
 use Autodoctor\Rowmap\Exception\InvalidQueryException;
 use Autodoctor\Rowmap\Exception\ModelNotFoundException;
 use Autodoctor\Rowmap\Exception\QueryBuilderException;
+use Autodoctor\Rowmap\Exception\TransactionException;
 use Autodoctor\Rowmap\Exception\UnknownRelationException;
 use Autodoctor\Rowmap\Exception\UnsupportedDriverException;
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -22,6 +24,7 @@ final class ExceptionsTest extends TestCase
         return [
             'invalid query' => [InvalidQueryException::class, InvalidArgumentException::class],
             'unknown relation' => [UnknownRelationException::class, InvalidArgumentException::class],
+            'transaction' => [TransactionException::class, LogicException::class],
             'model not found' => [ModelNotFoundException::class, RuntimeException::class],
             'unsupported driver' => [UnsupportedDriverException::class, RuntimeException::class],
         ];

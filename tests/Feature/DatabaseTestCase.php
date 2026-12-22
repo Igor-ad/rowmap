@@ -33,4 +33,12 @@ abstract class DatabaseTestCase extends TestCase
         $this->users = new UserRepository($connection);
         $this->posts = new PostRepository($connection);
     }
+
+    protected static function userRows(int $from, int $to): array
+    {
+        return array_map(
+            fn(int $id): array => ['id' => $id, 'name' => "User $id", 'password' => 'x'],
+            range($from, $to),
+        );
+    }
 }

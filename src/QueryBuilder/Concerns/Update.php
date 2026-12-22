@@ -33,7 +33,7 @@ trait Update
         if (!in_array($key, $fields, true) || $columns === []) {
             throw new InvalidQueryException(
                 sprintf(
-                    "updateBatch() needs rows with the key column '%s' and at least one more column",
+                    "updateBatch() needs rows with the key column '%s' and at least one more column.",
                     $key,
                 )
             );

@@ -70,8 +70,8 @@ final class CustomKeyTest extends TestCase
 
     public function testPlainPaginationGoesByTheKeyToo(): void
     {
-        $this->assertSame(['PL', 'UA'], $this->countries->paginate(5, 'FR')->pluck('code'));
-        $this->assertSame(['PL', 'FR'], $this->countries->paginateReverse(2, 'UA')->pluck('code'));
+        $this->assertSame(['PL', 'UA'], $this->countries->getPage(5, 'FR')->items->pluck('code'));
+        $this->assertSame(['PL', 'FR'], $this->countries->getPage(2, 'UA', direction: 'DESC')->items->pluck('code'));
     }
 
     public function testModelsAreFoundByTheKeyByDefault(): void
