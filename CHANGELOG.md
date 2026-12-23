@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.10.0]
+
+- `upsert()` and `upsertBatch()` in the builders, `Connection::upsertBatch()` with chunks in one transaction.
+- Comparison operators are validated by the enum `ComparisonOperator`, the behaviour is the same.
+
 ## [0.9.0]
 
 - **Changed** `getPage()` takes `direction` as the enum `SortDirection` (`Asc` or `Desc`), not a string.

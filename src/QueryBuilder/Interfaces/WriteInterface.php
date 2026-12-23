@@ -13,4 +13,6 @@ interface WriteInterface
     public function update(array $params): QueryBuilderInterface;
     public function insertBatch(array $rows): QueryBuilderInterface;
     public function updateBatch(array $rows, string $key = 'id'): QueryBuilderInterface;
+    public function upsert(array $params, array $uniqueBy, ?array $update = null): QueryBuilderInterface;
+    public function upsertBatch(array $rows, array $uniqueBy, ?array $update = null): QueryBuilderInterface;
 }

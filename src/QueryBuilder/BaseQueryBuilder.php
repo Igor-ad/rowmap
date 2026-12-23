@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\QueryBuilder;
 
 use Autodoctor\Rowmap\DTO\ParamDto;
+use Autodoctor\Rowmap\Enums\ComparisonOperator;
 use Autodoctor\Rowmap\Enums\SortDirection;
 use Autodoctor\Rowmap\Exception\InvalidQueryException;
 use Autodoctor\Rowmap\QueryBuilder\Concerns\BaseTrait;
@@ -20,7 +21,9 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
     private array $parts = [];
 
     /**
+     * @param string $table
      * @param string $rawSql raw SQL the query starts with, the fluent calls continue it
+     * @param ParamDTO[] $params
      */
     public function __construct(
         protected readonly string $table,
@@ -120,20 +123,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
 
     protected function validateOperator(string $operator): string
     {
-        return match (trim($operator)) {
-            '>' => '>',
-            '>=' => '>=',
-            '<' => '<',
-            '<=' => '<=',
-            '<>', '!=' => '<>',
-            '=' => '=',
-            default => throw new InvalidQueryException(
-                sprintf(
-                    "Unknown operator: '%s'.",
-                    $operator,
-                )
-            ),
-        };
+        return ComparisonOperator::parse($operator)->value;
     }
 
     /**

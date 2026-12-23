@@ -13,10 +13,11 @@ use Autodoctor\Rowmap\Pagination\Paginator;
 use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
 use Autodoctor\Rowmap\Relations\RelationLoader;
 use Autodoctor\Rowmap\Exception\ModelNotFoundException;
+use Throwable;
 
 abstract class Repository
 {
-    public const PER_PAGE = 15;
+    public const int PER_PAGE = 15;
 
     /** Class of the models, set by the child repository */
     protected string $modelClass;
@@ -50,6 +51,7 @@ abstract class Repository
      *
      * @param ModelInterface[] $models
      * @return int the number of inserted rows
+     * @throws Throwable
      */
     public function createBatch(array $models, int $chunkSize = Connection::DEFAULT_CHUNK_SIZE): int
     {
@@ -66,6 +68,7 @@ abstract class Repository
      *
      * @param ModelInterface[] $models
      * @return int the number of changed rows
+     * @throws Throwable
      */
     public function updateBatch(
         array $models,
@@ -151,7 +154,7 @@ abstract class Repository
 
     private function withRelations(array $models): Collection
     {
-        (new RelationLoader($this->connection))->load($models, $this->relations);
+        new RelationLoader($this->connection)->load($models, $this->relations);
 
         return new Collection($models);
     }

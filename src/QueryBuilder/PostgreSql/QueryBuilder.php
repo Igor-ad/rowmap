@@ -6,11 +6,13 @@ namespace Autodoctor\Rowmap\QueryBuilder\PostgreSql;
 
 use Autodoctor\Rowmap\QueryBuilder\BaseQueryBuilder;
 use Autodoctor\Rowmap\QueryBuilder\Concerns\QuantifiedFilter;
+use Autodoctor\Rowmap\QueryBuilder\Concerns\UpsertOnConflict;
 use Autodoctor\Rowmap\QueryBuilder\Stage;
 
 class QueryBuilder extends BaseQueryBuilder implements PostgreSqlQueryBuilderInterface
 {
     use QuantifiedFilter;
+    use UpsertOnConflict;
 
     protected const string QUOTE = '"';
 

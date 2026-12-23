@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.9.0-green)
+![Release](https://img.shields.io/badge/Release_0.10.0-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -21,6 +21,8 @@ is no unit of work and no change tracking.
 - **Repositories** instead of active record: a model is a plain entity, a repository reads and writes it.
 - **Eager loading** of relations (nested ones too) with one query per relation, no N+1.
 - **Pagination** by `id` (keyset), forward and backward.
+- **Transactions**, automatic (a callback) or manual; nested ones become savepoints. Batch methods of `Connection`
+  save all the rows or none.
 - **Hidden properties** in JSON (passwords and so on), a typed `Collection` of models.
 
 - **Tests cover 100% of the library code** at the moment (classes, methods and lines), and the same queries run on
@@ -29,8 +31,9 @@ is no unit of work and no change tracking.
 Requires PHP 8.4 or newer (tested on 8.4 and 8.5) and PDO with the driver of your database (`pdo_mysql`,
 `pdo_sqlite` or `pdo_pgsql`).
 
-What is not here at the moment: migrations, validation, events, soft deletes, casts, change tracking, a direct
-many-to-many relation (a pivot model with two relations does the job, see Relations), `upsert`. If you need most of these, take a full ORM.
+What is not here at the moment: migrations, data validation (only names, operators and sort directions are checked),
+events, soft deletes, accessors (turning read values into dates, enums or JSON), change tracking, a direct
+many-to-many relation (a pivot model with two relations does the job, see Relations). If you need most of these, take a full ORM.
 Some of them may come in later versions, see the [Roadmap](#roadmap).
 
 ## Contents
@@ -395,6 +398,31 @@ $users->updateBatch($loadedUsers);                // the key is a property of th
 - **Builder.** `insertBatch($rows)` and `updateBatch($rows, $key = 'id')` are also methods of the builder when you
   need one query and your own chunks: `$connection->run($connection->query('posts')->insertBatch($rows))`.
   `updateBatch` is a complete query, no conditions are added after it.
+
+### Upsert
+
+Inserts the rows, and updates the ones whose unique key already exists:
+
+```php
+$connection->upsertBatch(
+    'products',
+    [
+        ['sku' => 'A1', 'name' => 'Filter', 'price' => 250],
+        ['sku' => 'B2', 'name' => 'Spark plug', 'price' => 90],
+    ],
+    uniqueBy: ['sku'],
+    update: ['price'],
+);
+```
+
+`update` lists the columns to change on a conflict, without it all inserted columns except `uniqueBy` are changed.
+The builder has `upsert($params, $uniqueBy, $update)` and `upsertBatch($rows, $uniqueBy, $update)`.
+
+- `uniqueBy` needs a unique index in SQLite and PostgreSQL. MySQL does not write it: any unique key of the table
+  makes the conflict.
+- The returned number differs: MySQL counts an inserted row as 1, an updated one as 2, an unchanged one as 0.
+- PostgreSQL rejects the same key twice in one query.
+- MySQL gets `VALUES(column)`, which also works in MariaDB; MySQL 8.0.20 and newer report it as deprecated.
 ## Transactions
 
 There are two ways, with the same rules.
@@ -604,7 +632,7 @@ A model that does not extend `Model` and only implements `ModelInterface` has to
 | Several conditions at once | `whereMultiFilterEqual($filters)`, `andMultiFilterEqualWhere($filters)`<br>`whereMultiFilter($filters)`, `andMultiFilterWhere($filters)` |
 | Joins | `join($joinTable, $joinField, $operator, $field)`<br>`leftJoin($joinTable, $joinField, $operator, $field)`<br>`rightJoin($joinTable, $joinField, $operator, $field)`<br>`crossJoin($joinTable)`, `selfJoin($tableAlias1, $tableAlias2)` |
 | Grouping, order, limit | `groupBy($field)`, `groupBy($field, $groupByTable)`<br>`havingCount($field, $operator, $value)`, `havingSum($field, $operator, $value)`<br>`havingAvg($field, $operator, $value)`, `havingMin($field, $operator, $value)`, `havingMax($field, $operator, $value)`<br>`orderBy($field)`, `orderBy($field, $direction)`<br>`limit($limit)`, `limit($limit, $offset)` |
-| Writing | `insert($params)`, `update($params)`, `delete()`<br>`insertBatch($rows)`, `updateBatch($rows)`, `updateBatch($rows, $key)` |
+| Writing | `insert($params)`, `update($params)`, `delete()`<br>`insertBatch($rows)`, `updateBatch($rows)`, `updateBatch($rows, $key)`<br>`upsert($params, $uniqueBy, $update)`, `upsertBatch($rows, $uniqueBy, $update)` |
 | MySQL only | `concat($subQuery)`, `concat($subQuery, $alias)`<br>`useIndex()`, `useIndex($indexField)`, `forceIndex()`, `forceIndex($indexField)`, `ignoreIndex()`, `ignoreIndex($indexField)`<br>`whereAll($field, $operator, $subQuery)`, `whereAny($field, $operator, $subQuery)` |
 | SQLite only | `concat($expressions)`, `concat($expressions, $alias)`<br>`indexedBy($indexName)`, `notIndexed()` |
 | PostgreSQL only | `concat($subQuery)`, `concat($subQuery, $alias)`<br>`whereAll($field, $operator, $subQuery)`, `whereAny($field, $operator, $subQuery)`<br>`whereILike($field, $pattern)`, `andILikeWhere($field, $pattern)`, `orILikeWhere($field, $pattern)` |
@@ -715,8 +743,6 @@ docker compose exec php composer coverage-html      # the report is in public/co
 
 Ideas for the next versions, not promises:
 
-- `upsert`: insert or update in one query (`ON DUPLICATE KEY UPDATE` in MySQL, `ON CONFLICT` in SQLite and
-  PostgreSQL), also in batches.
 - Migrations: creating and changing tables with versions.
 - More for pagination: a window of the neighbour pages (`12 13 14`, `8 7 6`) and a page ordered by another column
   than `id` (by a pair of the value and `id`).
@@ -725,7 +751,7 @@ Ideas for the next versions, not promises:
 - Full-text search: `MATCH ... AGAINST` in MySQL, `fts5` in SQLite, `to_tsvector` in PostgreSQL.
 - More kinds of relations and conditions on request.
 
-The batch methods and transactions are the foundation for `upsert` and migrations.
+The batch methods and transactions are the foundation for migrations.
 
 ## License
 

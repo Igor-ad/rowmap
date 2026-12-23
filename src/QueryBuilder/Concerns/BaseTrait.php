@@ -16,4 +16,5 @@ trait BaseTrait
     use Join;
     use Select;
     use Update;
+    use Upsert;
 }

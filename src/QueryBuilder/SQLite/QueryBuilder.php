@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\QueryBuilder\SQLite;
 
 use Autodoctor\Rowmap\QueryBuilder\BaseQueryBuilder;
+use Autodoctor\Rowmap\QueryBuilder\Concerns\UpsertOnConflict;
 use Autodoctor\Rowmap\QueryBuilder\Stage;
 
 class QueryBuilder extends BaseQueryBuilder implements SqliteQueryBuilderInterface
 {
+    use UpsertOnConflict;
+
     /** Joins raw SQL expressions with ||. Do not pass user input here. */
     public function concat(array $expressions, ?string $alias = null): self
     {

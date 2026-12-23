@@ -143,6 +143,41 @@ final class BatchTest extends DatabaseTestCase
         );
     }
 
+    public function testUpsertsManyRowsInChunks(): void
+    {
+        [$pdo, $connection] = $this->countingConnection();
+        $connection->insertBatch('users', self::userRows(1, 2));
+        $pdo->queries = 0;
+        $rows = array_map(
+            fn(array $row): array => [...$row, 'name' => "New {$row['id']}"],
+            self::userRows(1, 5),
+        );
+
+        $affected = $connection->upsertBatch('users', $rows, ['id'], ['name'], 2);
+
+        $this->assertSame(5, $affected);
+        $this->assertSame(3, $pdo->queries);
+        $this->assertSame(
+            ['New 1', 'New 2', 'New 3', 'New 4', 'New 5'],
+            $pdo->query('SELECT name FROM users ORDER BY id')->fetchAll(PDO::FETCH_COLUMN),
+        );
+        $this->assertFalse($pdo->inTransaction());
+    }
+
+    public function testFailedUpsertChunkRollsBackTheChunksBefore(): void
+    {
+        $rows = [['id' => 1, 'name' => 'Changed', 'password' => 'x'], ['id' => 10]];
+
+        try {
+            $this->connection->upsertBatch('users', $rows, ['id'], ['name'], 1);
+            $this->fail('The row without the columns must fail');
+        } catch (InvalidQueryException) {
+            $this->assertFalse($this->pdo->inTransaction());
+            $name = $this->pdo->query('SELECT name FROM users WHERE id = 1')->fetchColumn();
+            $this->assertSame('Anna', $name);
+        }
+    }
+
     public static function brokenBatches(): array
     {
         return [
@@ -150,6 +185,11 @@ final class BatchTest extends DatabaseTestCase
             'insert rows without columns' => [fn(Connection $c) => $c->insertBatch('users', [[]])],
             'insert rows that are not arrays' => [fn(Connection $c) => $c->insertBatch('users', ['a'])],
             'update nothing' => [fn(Connection $c) => $c->updateBatch('users', [])],
+            'upsert nothing' => [fn(Connection $c) => $c->upsertBatch('users', [], ['id'])],
+            'upsert without a key' => [fn(Connection $c) => $c->upsertBatch('users', [['id' => 1, 'name' => 'a']], [])],
+            'upsert of a column that is not inserted' => [
+                fn(Connection $c) => $c->upsertBatch('users', [['id' => 1]], ['id'], ['name']),
+            ],
             'chunk of zero rows' => [fn(Connection $c) => $c->insertBatch('users', [['name' => 'a']], 0)],
             'negative chunk' => [
                 fn(Connection $c) => $c->updateBatch('users', [['id' => 1, 'name' => 'a']], 'id', -5)

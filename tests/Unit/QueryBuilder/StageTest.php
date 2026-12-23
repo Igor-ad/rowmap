@@ -181,7 +181,7 @@ final class StageTest extends TestCase
         sort($sorted);
 
         $this->assertSame($sorted, $weights);
-        $this->assertSame([Stage::Operation, Stage::From, Stage::Where, Stage::Limit], array_values(array_filter(
+        $this->assertSame([Stage::Operation, Stage::From, Stage::Where, Stage::Limit, Stage::Conflict],array_values(array_filter(
             Stage::cases(),
             fn(Stage $stage): bool => $stage->onceName() !== null,
         )));

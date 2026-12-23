@@ -12,6 +12,21 @@ class QueryBuilder extends BaseQueryBuilder implements MySqlQueryBuilderInterfac
 {
     use QuantifiedFilter;
 
+    /** MySQL takes any unique key of the table, $uniqueBy is not written */
+    protected function conflictClause(array $uniqueBy, array $columns): string
+    {
+        $assignments = array_map(
+            fn(string $column): string => sprintf(
+                '%s = VALUES(%s)',
+                $this->quote($column),
+                $this->quote($column),
+            ),
+            $columns,
+        );
+
+        return ' ON DUPLICATE KEY UPDATE ' . implode(', ', $assignments);
+    }
+
     public function concat(string $subQuery, ?string $alias = null): self
     {
         $this->add(

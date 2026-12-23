@@ -22,6 +22,7 @@ enum Stage: int
     case Having = 9;
     case Order = 10;
     case Limit = 11; // LIMIT with OFFSET, OFFSET always follows LIMIT
+    case Conflict = 12; // What UPSERT does with a row whose key exists
 
     public function onceName(): ?string
     {
@@ -30,6 +31,7 @@ enum Stage: int
             self::From => 'FROM',
             self::Where => 'WHERE',
             self::Limit => 'LIMIT',
+            self::Conflict => 'UPSERT',
             default => null,
         };
     }

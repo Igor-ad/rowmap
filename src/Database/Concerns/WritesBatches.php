@@ -37,6 +37,28 @@ trait WritesBatches
     }
 
     /**
+     * Inserts the rows, the ones whose key exists are updated. MySQL counts an updated row as two.
+     *
+     * @return int the number of affected rows
+     * @throws Throwable
+     */
+    public function upsertBatch(
+        string $table,
+        array $rows,
+        array $uniqueBy,
+        ?array $update = null,
+        int $chunkSize = self::DEFAULT_CHUNK_SIZE,
+    ): int {
+        $placeholdersPerRow = $this->columnCount($rows, 'upsertBatch');
+
+        return $this->runInChunks(
+            $rows,
+            $this->rowsPerQuery($chunkSize, $placeholdersPerRow),
+            fn(array $chunk) => $this->query($table)->upsertBatch($chunk, $uniqueBy, $update),
+        );
+    }
+
+    /**
      * @return int the number of changed rows (MySQL does not count the rows that kept their values)
      * @throws Throwable
      */

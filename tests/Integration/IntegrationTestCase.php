@@ -249,6 +249,22 @@ abstract class IntegrationTestCase extends TestCase
         $this->assertSame([['admin', 'editor'], ['editor'], []], array_map($titles, [$anna, $boris, $clara]));
     }
 
+    public function testUpsertInsertsNewRowsAndUpdatesTheExistingOnes(): void
+    {
+        $first = $this->connection->fetchAssoc($this->users()->orderBy('id')->limit(1))[0];
+        $rows = [
+            ['id' => $first['id'], 'name' => 'Changed', 'age' => 70],
+            ['id' => 100, 'name' => 'Added', 'age' => 20],
+        ];
+
+        $this->connection->upsertBatch('users', $rows, ['id'], ['age'], 1);
+
+        $existing = $this->users()->where('id', '=', $first['id']);
+        $this->assertSame([70], array_map('intval', array_column($this->connection->fetchAssoc($existing), 'age')));
+        $this->assertSame([$first['name']], $this->names($this->users()->where('id', '=', $first['id'])));
+        $this->assertSame(['Added'], $this->names($this->users()->where('id', '=', 100)));
+    }
+
     public function testInsertsManyRowsInChunksAndUpdatesManyRowsWithTheirOwnValues(): void
     {
         $rows = array_map(fn(int $number): array => ['name' => "New $number", 'age' => $number], range(1, 7));
