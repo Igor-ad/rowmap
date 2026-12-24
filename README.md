@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.12.0-green)
+![Release](https://img.shields.io/badge/Release_0.13.0-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -228,6 +228,20 @@ $builder->select()->from()
 
 Inside a group the first condition is `where*`, the next ones are `and*` and `or*`. A group can hold another group.
 An empty group, or anything but conditions in it, throws `InvalidQueryException`.
+
+### Comparing columns
+
+The third argument of `where()` is always a value. `whereColumn()`, `andWhereColumn()` and `orWhereColumn()` compare
+two columns:
+
+```php
+$connection->query('posts')->select()->from()
+    ->whereColumn('updated_at', '>', 'created_at');
+```
+
+```sql
+SELECT * FROM `posts` WHERE `posts`.`updated_at` > `posts`.`created_at`;
+```
 
 ### Table aliases
 
@@ -659,7 +673,7 @@ A model that does not extend `Model` and only implements `ModelInterface` has to
 | Group | Methods |
 |---|---|
 | Selection | `select()`, `select($fields)`<br>`selectJoin($joinTable, $field)`<br>`selectCount()`, `selectCount($field)`<br>`selectSum($field)`, `selectAvg($field)`, `selectMin($field)`, `selectMax($field)`<br>`from()` |
-| Conditions | `where($field, $operator, $value)`, `andWhere($field, $operator, $value)`, `orWhere($field, $operator, $value)`<br>`whereNot($field, $operator, $value)`, `andNotWhere($field, $operator, $value)` |
+| Conditions | `where($field, $operator, $value)`, `andWhere($field, $operator, $value)`, `orWhere($field, $operator, $value)`<br>`whereNot($field, $operator, $value)`, `andNotWhere($field, $operator, $value)`<br>`whereColumn($field, $operator, $otherField)`, `andWhereColumn($field, $operator, $otherField)`, `orWhereColumn($field, $operator, $otherField)` |
 | Condition groups | `whereGroup($conditions)`, `andWhereGroup($conditions)`, `orWhereGroup($conditions)` |
 | Conditions with `NULL` | `whereIsNull($field)`, `whereIsNotNull($field)`<br>`andIsNullWhere($field)`, `andIsNotNullWhere($field)` |
 | Conditions with a list | `whereIn($field, $params)`, `whereNotIn($field, $params)`<br>`andInWhere($field, $params)`, `andNotInWhere($field, $params)` |
@@ -679,7 +693,7 @@ given ones. The parameters:
 
 | Parameter | Meaning |
 |---|---|
-| `$field`, `$joinField` | a column, `'name'` or `'posts.title'` (a table or an alias, then the column); letters, digits and `_` only |
+| `$field`, `$joinField`, `$otherField` | a column, `'name'` or `'posts.title'` (a table or an alias, then the column); letters, digits and `_` only |
 | `$operator` | `=`, `!=`, `<>`, `>`, `>=`, `<`, `<=` |
 | `$value`, `$from`, `$to`, `$pattern` | a value, it is bound as a parameter: `18`, `'Anna'`, `'%an%'` |
 | `$conditions` | a closure that adds conditions to the group it receives |

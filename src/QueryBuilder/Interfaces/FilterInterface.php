@@ -14,6 +14,9 @@ interface FilterInterface
     public function orWhere(string $field, string $operator, mixed $value): QueryBuilderInterface;
     public function whereNot(string $field, string $operator, mixed $value): QueryBuilderInterface;
     public function andNotWhere(string $field, string $operator, mixed $value): QueryBuilderInterface;
+    public function whereColumn(string $field, string $operator, string $otherField): QueryBuilderInterface;
+    public function andWhereColumn(string $field, string $operator, string $otherField): QueryBuilderInterface;
+    public function orWhereColumn(string $field, string $operator, string $otherField): QueryBuilderInterface;
     public function whereIsNull(string $field): QueryBuilderInterface;
     public function whereIsNotNull(string $field): QueryBuilderInterface;
     public function andIsNullWhere(string $field): QueryBuilderInterface;

@@ -17,6 +17,23 @@ trait Filter
         return $this;
     }
 
+    private function columnFilter(Stage $stage, string $keyword, string $field, string $operator, string $other): self
+    {
+        $validOperator = $this->validateOperator($operator);
+        $this->add(
+            $stage,
+            sprintf(
+                ' %s %s %s %s',
+                $keyword,
+                $this->column($field),
+                $validOperator,
+                $this->column($other),
+            )
+        );
+
+        return $this;
+    }
+
     public function where(string $field, string $operator, mixed $value): self
     {
         return $this->filter(Stage::Where, 'WHERE', $field, $operator, $value);
@@ -40,6 +57,21 @@ trait Filter
     public function andNotWhere(string $field, string $operator, mixed $value): self
     {
         return $this->filter(Stage::WhereConditions, 'AND NOT', $field, $operator, $value);
+    }
+
+    public function whereColumn(string $field, string $operator, string $otherField): self
+    {
+        return $this->columnFilter(Stage::Where, 'WHERE', $field, $operator, $otherField);
+    }
+
+    public function andWhereColumn(string $field, string $operator, string $otherField): self
+    {
+        return $this->columnFilter(Stage::WhereConditions, 'AND', $field, $operator, $otherField);
+    }
+
+    public function orWhereColumn(string $field, string $operator, string $otherField): self
+    {
+        return $this->columnFilter(Stage::WhereConditions, 'OR', $field, $operator, $otherField);
     }
 
     public function whereIsNull(string $field): self

@@ -41,6 +41,21 @@ final class AliasTest extends SharedQueryTestCase
                 fn() => self::users()->join('posts AS p', 'userId', '=', 'id')->groupBy('title', 'p'),
                 'SELECT * FROM `users` JOIN `posts` AS `p` ON `p`.`userId` = `users`.`id` GROUP BY `p`.`title`',
             ],
+            'columns of two aliases' => [
+                fn() => self::aliased()
+                    ->select()
+                    ->from()
+                    ->crossJoin('users as other')
+                    ->whereColumn('age', '>', 'other.age')
+                    ->andWhereColumn('other.id', '!=', 'id')
+                    ->orWhereColumn('parentId', '=', 'other.id'),
+                'SELECT * FROM `users` AS `u` CROSS JOIN `users` AS `other` WHERE `u`.`age` > `other`.`age`'
+                . ' AND `other`.`id` <> `u`.`id` OR `u`.`parentId` = `other`.`id`',
+            ],
+            'columns in a group' => [
+                fn() => self::users()->whereGroup(fn($group) => $group->whereColumn('id', '=', 'parentId')),
+                'SELECT * FROM `users` WHERE (`users`.`id` = `users`.`parentId`)',
+            ],
             'cross join' => [
                 fn() => self::aliased()->select()->from()->crossJoin('users as other'),
                 'SELECT * FROM `users` AS `u` CROSS JOIN `users` AS `other`',
@@ -59,6 +74,8 @@ final class AliasTest extends SharedQueryTestCase
             'self join' => [fn() => self::aliased()->selfJoin('child', 'parent')],
             'alias without as' => [fn() => self::$builderClass::make('users u')],
             'two aliases' => [fn() => self::$builderClass::make('users as u as x')],
+            'wrong other column' => [fn() => self::users()->whereColumn('id', '=', 'age; DROP')],
+            'wrong column operator' => [fn() => self::users()->whereColumn('id', '=>', 'age')],
             'wrong join alias' => [fn() => self::users()->join('posts as p`', 'userId', '=', 'id')],
         ];
     }

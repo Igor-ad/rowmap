@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.13.0]
+
+- **Added** comparison of two columns: `whereColumn()`, `andWhereColumn()`, `orWhereColumn()`.
+
 ## [0.12.0]
 
 - **Added** table aliases: `'users as u'` in `make()`, `query()` and the joins, only for `SELECT`.
