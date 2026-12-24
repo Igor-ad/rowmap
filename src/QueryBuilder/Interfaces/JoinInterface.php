@@ -27,5 +27,4 @@ interface JoinInterface
         string $field,
     ): QueryBuilderInterface;
     public function crossJoin(string $joinTable): QueryBuilderInterface;
-    public function selfJoin(string $tableAlias1, string $tableAlias2): QueryBuilderInterface;
 }

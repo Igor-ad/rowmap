@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.13.0-green)
+![Release](https://img.shields.io/badge/Release_0.14.0-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -42,11 +42,15 @@ Some of them may come in later versions, see the [Roadmap](#roadmap).
 - [Quick start](#quick-start)
 - [A JSON API endpoint (usage example)](#a-json-api-endpoint-usage-example)
 - [Query builder](#query-builder)
+  - [Condition groups](#condition-groups)
+  - [Comparing columns](#comparing-columns)
+  - [Table aliases](#table-aliases)
   - [Raw SQL and the fluent syntax](#raw-sql-and-the-fluent-syntax)
   - [Safety](#safety)
 - [Custom query methods in repositories](#custom-query-methods-in-repositories)
 - [Without models](#without-models)
 - [Batch insert and update](#batch-insert-and-update)
+  - [Upsert](#upsert)
 - [Transactions](#transactions)
   - [Automatic transaction](#automatic-transaction)
   - [Manual transaction](#manual-transaction)
@@ -298,7 +302,7 @@ used in the names of the fluent calls (`u.age`), an alias of a column (`total`) 
 - Values of conditions, `insert` and `update` are bound as parameters.
 - An empty array in `whereIn` and its variants, `insert` or `update` throws `InvalidQueryException`.
 - Table, column and alias names may contain only letters, digits and `_`, otherwise `InvalidQueryException` is thrown.
-- **Raw SQL is not checked:** the second argument of `make()`, a string passed to `select()`, and the subqueries of `whereExists`, `whereNotExists`, `whereAll`, `whereAny` and `concat`. Never put user input there.
+- **Raw SQL is not checked:** the second argument of `make()`, a string passed to `select()`, and the subqueries of all the `*Exists*` methods, `whereAll`, `whereAny` and `concat`. Never put user input there.
 
 ## Custom query methods in repositories
 
@@ -673,15 +677,15 @@ A model that does not extend `Model` and only implements `ModelInterface` has to
 | Group | Methods |
 |---|---|
 | Selection | `select()`, `select($fields)`<br>`selectJoin($joinTable, $field)`<br>`selectCount()`, `selectCount($field)`<br>`selectSum($field)`, `selectAvg($field)`, `selectMin($field)`, `selectMax($field)`<br>`from()` |
-| Conditions | `where($field, $operator, $value)`, `andWhere($field, $operator, $value)`, `orWhere($field, $operator, $value)`<br>`whereNot($field, $operator, $value)`, `andNotWhere($field, $operator, $value)`<br>`whereColumn($field, $operator, $otherField)`, `andWhereColumn($field, $operator, $otherField)`, `orWhereColumn($field, $operator, $otherField)` |
+| Conditions | `where($field, $operator, $value)`, `andWhere($field, $operator, $value)`, `orWhere($field, $operator, $value)`<br>`whereNot($field, $operator, $value)`, `andNotWhere($field, $operator, $value)`, `orNotWhere($field, $operator, $value)`<br>`whereColumn($field, $operator, $otherField)`, `andWhereColumn($field, $operator, $otherField)`, `orWhereColumn($field, $operator, $otherField)` |
 | Condition groups | `whereGroup($conditions)`, `andWhereGroup($conditions)`, `orWhereGroup($conditions)` |
-| Conditions with `NULL` | `whereIsNull($field)`, `whereIsNotNull($field)`<br>`andIsNullWhere($field)`, `andIsNotNullWhere($field)` |
-| Conditions with a list | `whereIn($field, $params)`, `whereNotIn($field, $params)`<br>`andInWhere($field, $params)`, `andNotInWhere($field, $params)` |
-| Conditions with a range | `whereBetween($field, $from, $to)`, `whereNotBetween($field, $from, $to)`<br>`andBetween($field, $from, $to)`, `andNotBetween($field, $from, $to)`, `orBetween($field, $from, $to)` |
-| Conditions with a pattern | `whereLike($field, $pattern)`, `whereNotLike($field, $pattern)`<br>`andLikeWhere($field, $pattern)`, `andNotLikeWhere($field, $pattern)`, `orLikeWhere($field, $pattern)` |
-| Conditions with a subquery | `whereExists($subQuery)`, `whereNotExists($subQuery)` |
+| Conditions with `NULL` | `whereIsNull($field)`, `whereIsNotNull($field)`<br>`andIsNullWhere($field)`, `andIsNotNullWhere($field)`<br>`orIsNullWhere($field)`, `orIsNotNullWhere($field)` |
+| Conditions with a list | `whereIn($field, $params)`, `whereNotIn($field, $params)`<br>`andInWhere($field, $params)`, `andNotInWhere($field, $params)`<br>`orInWhere($field, $params)`, `orNotInWhere($field, $params)` |
+| Conditions with a range | `whereBetween($field, $from, $to)`, `whereNotBetween($field, $from, $to)`<br>`andBetween($field, $from, $to)`, `andNotBetween($field, $from, $to)`, `orBetween($field, $from, $to)`, `orNotBetween($field, $from, $to)` |
+| Conditions with a pattern | `whereLike($field, $pattern)`, `whereNotLike($field, $pattern)`<br>`andLikeWhere($field, $pattern)`, `andNotLikeWhere($field, $pattern)`, `orLikeWhere($field, $pattern)`, `orNotLikeWhere($field, $pattern)` |
+| Conditions with a subquery | `whereExists($subQuery)`, `whereNotExists($subQuery)`<br>`andExistsWhere($subQuery)`, `andNotExistsWhere($subQuery)`<br>`orExistsWhere($subQuery)`, `orNotExistsWhere($subQuery)` |
 | Several conditions at once | `whereMultiFilterEqual($filters)`, `andMultiFilterEqualWhere($filters)`<br>`whereMultiFilter($filters)`, `andMultiFilterWhere($filters)` |
-| Joins | `join($joinTable, $joinField, $operator, $field)`<br>`leftJoin($joinTable, $joinField, $operator, $field)`<br>`rightJoin($joinTable, $joinField, $operator, $field)`<br>`crossJoin($joinTable)`, `selfJoin($tableAlias1, $tableAlias2)` |
+| Joins | `join($joinTable, $joinField, $operator, $field)`<br>`leftJoin($joinTable, $joinField, $operator, $field)`<br>`rightJoin($joinTable, $joinField, $operator, $field)`<br>`crossJoin($joinTable)` |
 | Grouping, order, limit | `groupBy($field)`, `groupBy($field, $groupByTable)`<br>`havingCount($field, $operator, $value)`, `havingSum($field, $operator, $value)`<br>`havingAvg($field, $operator, $value)`, `havingMin($field, $operator, $value)`, `havingMax($field, $operator, $value)`<br>`orderBy($field)`, `orderBy($field, $direction)`<br>`limit($limit)`, `limit($limit, $offset)` |
 | Writing | `insert($params)`, `update($params)`, `delete()`<br>`insertBatch($rows)`, `updateBatch($rows)`, `updateBatch($rows, $key)`<br>`upsert($params, $uniqueBy, $update)`, `upsertBatch($rows, $uniqueBy, $update)` |
 | MySQL only | `concat($subQuery)`, `concat($subQuery, $alias)`<br>`useIndex()`, `useIndex($indexField)`, `forceIndex()`, `forceIndex($indexField)`, `ignoreIndex()`, `ignoreIndex($indexField)`<br>`whereAll($field, $operator, $subQuery)`, `whereAny($field, $operator, $subQuery)` |
@@ -705,7 +709,7 @@ given ones. The parameters:
 | `$direction` | `'ASC'` or `'DESC'` in any case (`orderBy`); `SortDirection` in `getPage` |
 | `$limit`, `$offset` | numbers: `limit(10)`, `limit(10, 20)` |
 | `$subQuery`, `$expressions` | raw SQL, not checked: never put user input there |
-| `$table`, `$joinTable`, `$groupByTable`, `$tableAlias1`, `$tableAlias2`, `$alias`, `$indexField`, `$indexName` | a name of a table, an alias or an index: letters, digits and `_`; `$table` and `$joinTable` also take `'users as u'` |
+| `$table`, `$joinTable`, `$groupByTable`, `$alias`, `$indexField`, `$indexName` | a name of a table, an alias or an index: letters, digits and `_`; `$table` and `$joinTable` also take `'users as u'` |
 
 A condition starts with `where*`, continues with `and*` or `or*` (only the combinations of the table exist).
 Comparison operators: `=`, `!=`, `<>`, `>`, `>=`, `<`, `<=`. Directions of `orderBy` are `ASC` and `DESC` in any case.
@@ -714,7 +718,6 @@ Limitations:
 
 - `AND` binds tighter than `OR`: `where(a)->orWhere(b)->andWhere(c)` means `a OR (b AND c)`, use a condition group
   for `(a OR b) AND c`.
-- After `selfJoin()` name the columns with their alias (`'child.id'`): a plain name still points to the table.
 - `whereLike()` takes a pattern: `%` and `_` in a text typed by a user work as wildcards too.
 - The related models come in the order the database returns them.
 

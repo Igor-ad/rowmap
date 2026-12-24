@@ -52,4 +52,11 @@ trait FilterLike
 
         return $this;
     }
+
+    public function orNotLikeWhere(string $field, string $pattern): self
+    {
+        $this->add(Stage::WhereConditions, ' OR' . $this->notLike($field, $pattern));
+
+        return $this;
+    }
 }

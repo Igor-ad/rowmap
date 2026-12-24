@@ -46,6 +46,30 @@ final class FilterGroupTest extends SharedQueryTestCase
                 . ' AND (`users`.`name` = :param2 OR `users`.`name` = :param3))',
                 [0, 'admin', 'editor'],
             ],
+            'every or condition' => [
+                fn() => self::users()->where('id', '=', 1)
+                    ->orNotWhere('age', '>', 2)
+                    ->orIsNullWhere('name')
+                    ->orIsNotNullWhere('parentId')
+                    ->orInWhere('id', [3])
+                    ->orNotInWhere('id', [4])
+                    ->orNotBetween('age', 5, 6)
+                    ->orNotLikeWhere('name', 'a%'),
+                'SELECT * FROM `users` WHERE `users`.`id` = :param1 OR NOT `users`.`age` > :param2'
+                . ' OR `users`.`name` IS NULL OR `users`.`parentId` IS NOT NULL'
+                . ' OR `users`.`id` IN (:param3) OR `users`.`id` NOT IN (:param4)'
+                . ' OR `users`.`age` NOT BETWEEN :param5 AND :param6 OR `users`.`name` NOT LIKE :param7',
+                [1, 2, 3, 4, 5, 6, 'a%'],
+            ],
+            'exists with and, or' => [
+                fn() => self::users()->whereExists('SELECT 1')
+                    ->andExistsWhere('SELECT 2')
+                    ->andNotExistsWhere('SELECT 3')
+                    ->orExistsWhere('SELECT 4')
+                    ->orNotExistsWhere('SELECT 5'),
+                'SELECT * FROM `users` WHERE EXISTS (SELECT 1) AND EXISTS (SELECT 2) AND NOT EXISTS (SELECT 3)'
+                . ' OR EXISTS (SELECT 4) OR NOT EXISTS (SELECT 5)',
+            ],
             'a group in an update' => [
                 fn() => self::table()->update(['age' => 30])->whereGroup($admins),
                 'UPDATE `users` SET `age` = :param1'

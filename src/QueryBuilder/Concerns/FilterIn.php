@@ -56,4 +56,18 @@ trait FilterIn
 
         return $this;
     }
+
+    public function orInWhere(string $field, array $params): self
+    {
+        $this->add(Stage::WhereConditions, ' OR' . $this->filterIn(field: $field, params: $params));
+
+        return $this;
+    }
+
+    public function orNotInWhere(string $field, array $params): self
+    {
+        $this->add(Stage::WhereConditions, ' OR' . $this->filterNotIn(field: $field, params: $params));
+
+        return $this;
+    }
 }

@@ -71,7 +71,6 @@ final class AliasTest extends SharedQueryTestCase
             'update' => [fn() => self::aliased()->update(['id' => 1])],
             'update batch' => [fn() => self::aliased()->updateBatch([['id' => 1, 'age' => 2]])],
             'delete' => [fn() => self::aliased()->delete()],
-            'self join' => [fn() => self::aliased()->selfJoin('child', 'parent')],
             'alias without as' => [fn() => self::$builderClass::make('users u')],
             'two aliases' => [fn() => self::$builderClass::make('users as u as x')],
             'wrong other column' => [fn() => self::users()->whereColumn('id', '=', 'age; DROP')],

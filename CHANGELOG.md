@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.14.0]
+
+- **Added** `orNotWhere()`, `orIsNullWhere()`, `orIsNotNullWhere()`, `orInWhere()`, `orNotInWhere()`,
+  `orNotBetween()`, `orNotLikeWhere()`, `andExistsWhere()`, `andNotExistsWhere()`, `orExistsWhere()`,
+  `orNotExistsWhere()`.
+- **Removed** `selfJoin()`: use `crossJoin('users as other')` or another join with an alias.
+
 ## [0.13.0]
 
 - **Added** comparison of two columns: `whereColumn()`, `andWhereColumn()`, `orWhereColumn()`.

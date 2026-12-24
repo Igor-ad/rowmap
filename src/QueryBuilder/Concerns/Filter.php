@@ -59,6 +59,11 @@ trait Filter
         return $this->filter(Stage::WhereConditions, 'AND NOT', $field, $operator, $value);
     }
 
+    public function orNotWhere(string $field, string $operator, mixed $value): self
+    {
+        return $this->filter(Stage::WhereConditions, 'OR NOT', $field, $operator, $value);
+    }
+
     public function whereColumn(string $field, string $operator, string $otherField): self
     {
         return $this->columnFilter(Stage::Where, 'WHERE', $field, $operator, $otherField);
@@ -102,6 +107,20 @@ trait Filter
         return $this;
     }
 
+    public function orIsNullWhere(string $field): self
+    {
+        $this->add(Stage::WhereConditions, ' OR ' . $this->column($field) . ' IS NULL');
+
+        return $this;
+    }
+
+    public function orIsNotNullWhere(string $field): self
+    {
+        $this->add(Stage::WhereConditions, ' OR ' . $this->column($field) . ' IS NOT NULL');
+
+        return $this;
+    }
+
     public function whereExists(string $subQuery): self
     {
         $this->add(Stage::Where, " WHERE EXISTS ($subQuery)");
@@ -112,6 +131,34 @@ trait Filter
     public function whereNotExists(string $subQuery): self
     {
         $this->add(Stage::Where, " WHERE NOT EXISTS ($subQuery)");
+
+        return $this;
+    }
+
+    public function andExistsWhere(string $subQuery): self
+    {
+        $this->add(Stage::WhereConditions, " AND EXISTS ($subQuery)");
+
+        return $this;
+    }
+
+    public function andNotExistsWhere(string $subQuery): self
+    {
+        $this->add(Stage::WhereConditions, " AND NOT EXISTS ($subQuery)");
+
+        return $this;
+    }
+
+    public function orExistsWhere(string $subQuery): self
+    {
+        $this->add(Stage::WhereConditions, " OR EXISTS ($subQuery)");
+
+        return $this;
+    }
+
+    public function orNotExistsWhere(string $subQuery): self
+    {
+        $this->add(Stage::WhereConditions, " OR NOT EXISTS ($subQuery)");
 
         return $this;
     }

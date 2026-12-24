@@ -14,6 +14,7 @@ interface FilterInterface
     public function orWhere(string $field, string $operator, mixed $value): QueryBuilderInterface;
     public function whereNot(string $field, string $operator, mixed $value): QueryBuilderInterface;
     public function andNotWhere(string $field, string $operator, mixed $value): QueryBuilderInterface;
+    public function orNotWhere(string $field, string $operator, mixed $value): QueryBuilderInterface;
     public function whereColumn(string $field, string $operator, string $otherField): QueryBuilderInterface;
     public function andWhereColumn(string $field, string $operator, string $otherField): QueryBuilderInterface;
     public function orWhereColumn(string $field, string $operator, string $otherField): QueryBuilderInterface;
@@ -21,6 +22,8 @@ interface FilterInterface
     public function whereIsNotNull(string $field): QueryBuilderInterface;
     public function andIsNullWhere(string $field): QueryBuilderInterface;
     public function andIsNotNullWhere(string $field): QueryBuilderInterface;
+    public function orIsNullWhere(string $field): QueryBuilderInterface;
+    public function orIsNotNullWhere(string $field): QueryBuilderInterface;
     /** @param Closure(FilterInterface): mixed $conditions */
     public function whereGroup(Closure $conditions): QueryBuilderInterface;
     /** @param Closure(FilterInterface): mixed $conditions */
@@ -29,6 +32,10 @@ interface FilterInterface
     public function orWhereGroup(Closure $conditions): QueryBuilderInterface;
     public function whereExists(string $subQuery): QueryBuilderInterface;
     public function whereNotExists(string $subQuery): QueryBuilderInterface;
+    public function andExistsWhere(string $subQuery): QueryBuilderInterface;
+    public function andNotExistsWhere(string $subQuery): QueryBuilderInterface;
+    public function orExistsWhere(string $subQuery): QueryBuilderInterface;
+    public function orNotExistsWhere(string $subQuery): QueryBuilderInterface;
     public function whereMultiFilterEqual(array $filters = []): QueryBuilderInterface;
     public function andMultiFilterEqualWhere(array $filters = []): QueryBuilderInterface;
     public function whereMultiFilter(array $filters = []): QueryBuilderInterface;
@@ -38,13 +45,17 @@ interface FilterInterface
     public function andBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
     public function andNotBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
     public function orBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
+    public function orNotBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
     public function whereIn(string $field, array $params): QueryBuilderInterface;
     public function whereNotIn(string $field, array $params): QueryBuilderInterface;
     public function andInWhere(string $field, array $params): QueryBuilderInterface;
     public function andNotInWhere(string $field, array $params): QueryBuilderInterface;
+    public function orInWhere(string $field, array $params): QueryBuilderInterface;
+    public function orNotInWhere(string $field, array $params): QueryBuilderInterface;
     public function whereLike(string $field, string $pattern): QueryBuilderInterface;
     public function whereNotLike(string $field, string $pattern): QueryBuilderInterface;
     public function andLikeWhere(string $field, string $pattern): QueryBuilderInterface;
     public function andNotLikeWhere(string $field, string $pattern): QueryBuilderInterface;
     public function orLikeWhere(string $field, string $pattern): QueryBuilderInterface;
+    public function orNotLikeWhere(string $field, string $pattern): QueryBuilderInterface;
 }

@@ -21,8 +21,6 @@ final class JoinTest extends SharedQueryTestCase
             'right join' => [fn() => self::users()->rightJoin('posts', 'userId', '=', 'id'),
                 "$select RIGHT JOIN `posts` ON `posts`.`userId` = `users`.`id`"],
             'cross join' => [fn() => self::users()->crossJoin('posts'), "$select CROSS JOIN `posts`"],
-            'self join' => [fn() => self::users()->selfJoin('child', 'parent')->where('child.parentId', '>', 0),
-                "$select `child`, `users` `parent` WHERE `child`.`parentId` > :param1", [0]],
         ];
     }
 }

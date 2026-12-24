@@ -48,4 +48,9 @@ trait FilterBetween
     {
         return $this->between(Stage::WhereConditions, 'OR', $field, false, $from, $to);
     }
+
+    public function orNotBetween(string $field, mixed $from, mixed $to): self
+    {
+        return $this->between(Stage::WhereConditions, 'OR', $field, true, $from, $to);
+    }
 }
