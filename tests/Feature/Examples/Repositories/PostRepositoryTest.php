@@ -8,7 +8,6 @@ use Autodoctor\Rowmap\Collection\Collection;
 use Autodoctor\Rowmap\Tests\Feature\DatabaseTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-/** Every example method is checked with several inputs: the fixture is described in DatabaseTestCase */
 final class PostRepositoryTest extends DatabaseTestCase
 {
     private function normalized(mixed $result): mixed

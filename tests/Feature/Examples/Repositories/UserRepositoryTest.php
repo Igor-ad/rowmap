@@ -9,7 +9,6 @@ use Autodoctor\Rowmap\Exception\InvalidQueryException;
 use Autodoctor\Rowmap\Tests\Feature\DatabaseTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-/** Every example method is checked with several inputs: the fixture is described in DatabaseTestCase */
 final class UserRepositoryTest extends DatabaseTestCase
 {
     /** Models become names, so the expected values stay short */

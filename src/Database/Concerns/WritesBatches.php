@@ -6,11 +6,14 @@ namespace Autodoctor\Rowmap\Database\Concerns;
 
 use Autodoctor\Rowmap\Exception\InvalidQueryException;
 use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
+use Autodoctor\Rowmap\QueryBuilder\Concerns\AssertsUniqueKeys;
 use Closure;
 use Throwable;
 
 trait WritesBatches
 {
+    use AssertsUniqueKeys;
+
     public const int DEFAULT_CHUNK_SIZE = 500;
 
     private const int MAX_PLACEHOLDERS = 5000;
@@ -22,7 +25,6 @@ trait WritesBatches
     abstract public function transaction(Closure $callback): mixed;
 
     /**
-     * @return int the number of inserted rows
      * @throws Throwable
      */
     public function insertBatch(string $table, array $rows, int $chunkSize = self::DEFAULT_CHUNK_SIZE): int
@@ -37,9 +39,8 @@ trait WritesBatches
     }
 
     /**
-     * Inserts the rows, the ones whose key exists are updated. MySQL counts an updated row as two.
+     * MySQL counts an updated row as two.
      *
-     * @return int the number of affected rows
      * @throws Throwable
      */
     public function upsertBatch(
@@ -59,7 +60,7 @@ trait WritesBatches
     }
 
     /**
-     * @return int the number of changed rows (MySQL does not count the rows that kept their values)
+     * @return int MySQL does not count the rows that kept their values
      * @throws Throwable
      */
     public function updateBatch(
@@ -69,6 +70,7 @@ trait WritesBatches
         int $chunkSize = self::DEFAULT_CHUNK_SIZE,
     ): int {
         $placeholdersPerRow = 2 * ($this->columnCount($rows, 'updateBatch') - 1) + 1;
+        $this->assertUniqueKeys(array_column($rows, $key));
 
         return $this->runInChunks(
             $rows,

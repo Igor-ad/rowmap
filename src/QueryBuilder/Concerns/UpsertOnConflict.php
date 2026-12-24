@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
-/** The conflict part of upsert in SQLite and PostgreSQL */
 trait UpsertOnConflict
 {
     protected function conflictClause(array $uniqueBy, array $columns): string

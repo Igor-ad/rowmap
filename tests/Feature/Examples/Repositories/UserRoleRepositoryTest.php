@@ -8,7 +8,7 @@ use Autodoctor\Rowmap\Examples\Repositories\UserRoleRepository;
 use Autodoctor\Rowmap\Tests\Feature\DatabaseTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-/** A many to many relation is written and read through the table of links */
+/** A many-to-many relation is written and read through the table of links */
 final class UserRoleRepositoryTest extends DatabaseTestCase
 {
     private UserRoleRepository $links;

@@ -19,7 +19,6 @@ abstract class Repository
 {
     public const int PER_PAGE = 15;
 
-    /** Class of the models, set by the child repository */
     protected string $modelClass;
 
     private array $relations = [];
@@ -29,28 +28,25 @@ abstract class Repository
     ) {
     }
 
-    /** Returns a copy of the repository that also loads the given relations */
     public function with(string ...$relations): static
     {
         $repository = clone $this;
-        $repository->relations = $relations;
+        $repository->relations = array_values(array_unique([...$this->relations, ...$relations]));
 
         return $repository;
     }
 
-    public function create(ModelInterface $model, string $indexField = 'id'): ModelInterface
+    public function create(ModelInterface $model, ?string $indexField = null): ModelInterface
     {
-        $this->connection->run($this->query()->insert($model->attributesToArray()));
+        $indexField ??= $this->modelClass::KEY;
+        $attributes = $model->attributesToArray();
+        $this->connection->run($this->query()->insert($attributes));
 
-        return $this->getModel($this->connection->lastInsertId(), $indexField);
+        return $this->getModel($attributes[$indexField] ?? $this->connection->lastInsertId(), $indexField);
     }
 
     /**
-     * Saves the models with one query per chunk of rows (500 by default). The models are not loaded back:
-     * the ids of the new rows are not known for a batch.
-     *
      * @param ModelInterface[] $models
-     * @return int the number of inserted rows
      * @throws Throwable
      */
     public function createBatch(array $models, int $chunkSize = Connection::DEFAULT_CHUNK_SIZE): int
@@ -63,11 +59,7 @@ abstract class Repository
     }
 
     /**
-     * Updates the rows of the models by the key (a property of the model, usually the loaded id):
-     * every model brings its own values.
-     *
      * @param ModelInterface[] $models
-     * @return int the number of changed rows
      * @throws Throwable
      */
     public function updateBatch(
@@ -121,13 +113,15 @@ abstract class Repository
 
         $field ??= $this->modelClass::KEY;
 
-        return $this->get($this->query()->select($selectedFields)->from()->whereIn($field, $iDs));
+        return $this->withRelations($this->connection->fetchModelsIn(
+            $this->modelClass::TABLE,
+            $field,
+            $iDs,
+            $this->modelClass,
+            $selectedFields,
+        ));
     }
 
-    /**
-     * A page with the data about it (Page): in the order of the key ($direction), after $afterId or before $beforeId.
-     * With $withBounds the meta also has the smallest and the greatest key of the rows (two cheap queries).
-     */
     public function getPage(
         int $perPage = self::PER_PAGE,
         int|string|null $afterId = null,
@@ -146,12 +140,17 @@ abstract class Repository
         return $this->connection->query($this->modelClass::TABLE);
     }
 
-    /** Runs the query and returns models with the requested relations */
+    /**
+     * @return Collection<ModelInterface>
+     */
     protected function get(QueryBuilderInterface $builder): Collection
     {
         return $this->withRelations($this->connection->fetchModels($builder, $this->modelClass));
     }
 
+    /**
+     * @return Collection<ModelInterface>
+     */
     private function withRelations(array $models): Collection
     {
         new RelationLoader($this->connection)->load($models, $this->relations);

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\Tests\Unit\DTO;
 
 use Autodoctor\Rowmap\DTO\ParamDto;
+use Autodoctor\Rowmap\Exception\InvalidQueryException;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use Stringable;
 
 final class ParamDtoTest extends TestCase
@@ -32,6 +34,19 @@ final class ParamDtoTest extends TestCase
                 }
             }, PDO::PARAM_STR],
         ];
+    }
+
+    public static function rejectedValues(): array
+    {
+        return ['array' => [[1]], 'object' => [new stdClass()]];
+    }
+
+    #[DataProvider('rejectedValues')]
+    public function testRejectsAValueThatIsNotScalar(mixed $value): void
+    {
+        $this->expectException(InvalidQueryException::class);
+
+        new ParamDto(':param1', $value);
     }
 
     #[DataProvider('values')]

@@ -14,7 +14,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * SQLite in memory with the tables and rows of the examples: ExampleSchema, ExampleData.
- * Users: 1 Anna (posts 1, 2), 2 Boris (post 3), 3 Clara (no posts). Post 4 belongs to a missing user 9.
  */
 abstract class DatabaseTestCase extends TestCase
 {

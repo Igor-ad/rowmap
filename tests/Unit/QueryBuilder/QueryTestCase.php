@@ -13,7 +13,6 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Child classes provide cases: [builder, reference SQL without ';', bound values, MySQL only syntax].
- * Reference SQL is written by hand, not copied from the builder output.
  */
 abstract class QueryTestCase extends TestCase
 {

@@ -30,7 +30,9 @@ final class ExceptionsTest extends TestCase
         ];
     }
 
-    /** @param class-string<Throwable> $class */
+    /**
+     * @param class-string<Throwable> $class
+     */
     #[DataProvider('exceptions')]
     public function testEveryExceptionHasTheCommonInterfaceAndAStandardParent(string $class, string $parent): void
     {

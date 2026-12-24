@@ -17,27 +17,29 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 abstract class SharedQueryTestCase extends QueryTestCase
 {
-    /** @return array<string, array> the cases that are not marked as MySQL only */
+    /**
+     * @return array<string, array>
+     */
     public static function sharedQueries(): array
     {
         return array_filter(static::queries(), static fn(array $case): bool => !($case[3] ?? false));
     }
 
-    /** Shared methods must work the same in the SQLite builder */
     #[DataProvider('sharedQueries')]
     public function testSqliteBuilderBuildsTheSameQuery(Closure $build, string $sql, array $values = []): void
     {
         $this->assertBuiltBy(SqliteQueryBuilder::class, $build, $sql, $values);
     }
 
-    /** The same query in PostgreSQL differs only in the quotes of names */
     #[DataProvider('sharedQueries')]
     public function testPostgresqlBuilderQuotesNamesItsOwnWay(Closure $build, string $sql, array $values = []): void
     {
         $this->assertBuiltBy(PostgreSqlQueryBuilder::class, $build, str_replace('`', '"', $sql), $values);
     }
 
-    /** @param class-string<BaseQueryBuilder> $builderClass */
+    /**
+     * @param class-string<BaseQueryBuilder> $builderClass
+     */
     private function assertBuiltBy(string $builderClass, Closure $build, string $sql, array $values): void
     {
         self::$builderClass = $builderClass;

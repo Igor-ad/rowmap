@@ -60,8 +60,7 @@ class SortDirectionTest extends TestCase
         string $after,
         string $before,
         SortDirection $reversed,
-    ): void
-    {
+    ): void {
         $this->assertSame($direction, $direction->reverseIf(false));
         $this->assertSame($reversed, $direction->reverseIf(true));
     }

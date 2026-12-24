@@ -20,9 +20,12 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
 
     private array $parts = [];
 
+    private ?Operation $operation = null;
+
+    /** @var Stage[] */
+    private array $clauses = [];
+
     /**
-     * @param string $table
-     * @param string $rawSql raw SQL the query starts with, the fluent calls continue it
      * @param ParamDTO[] $params
      */
     public function __construct(
@@ -40,7 +43,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
 
     public function delete(): self
     {
-        $this->add(Stage::Operation, 'DELETE FROM ' . $this->quote($this->table));
+        $this->addOperation(Operation::Delete, 'DELETE FROM ' . $this->quote($this->table));
 
         return $this;
     }
@@ -76,6 +79,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
     {
         if ($this->rawSql === '') {
             $this->assertSinglesOnce();
+            $this->assertClausesFit();
         }
 
         $parts = $this->parts;
@@ -97,6 +101,19 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
         $this->parts[$stage->value][] = $sql;
     }
 
+    protected function addOperation(Operation $operation, string $sql): void
+    {
+        $this->operation = $operation;
+        $this->clauses = $this->clausesOf($operation);
+        $this->add(Stage::Operation, $sql);
+    }
+
+    /** @return Stage[] */
+    protected function clausesOf(Operation $operation): array
+    {
+        return $operation->clauses();
+    }
+
     /** The first call writes the keyword (ORDER BY a), the next ones continue the list (, b) */
     protected function addToList(Stage $stage, string $keyword, string $item): void
     {
@@ -115,6 +132,33 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
                     sprintf(
                         'A query has only one %s, it was added more than once.',
                         $stage->onceName(),
+                    )
+                );
+            }
+        }
+    }
+
+    private function assertClausesFit(): void
+    {
+        if (isset($this->parts[Stage::WhereConditions->value]) && !isset($this->parts[Stage::Where->value])) {
+            throw new InvalidQueryException('A condition with AND or OR needs a WHERE condition before it.');
+        }
+
+        foreach (Stage::cases() as $stage) {
+            if ($stage === Stage::Operation || !isset($this->parts[$stage->value])) {
+                continue;
+            }
+
+            if ($this->operation === null && $stage === Stage::Columns) {
+                throw new InvalidQueryException('selectJoin() and concat() need select().');
+            }
+
+            if ($this->operation !== null && !in_array($stage, $this->clauses, true)) {
+                throw new InvalidQueryException(
+                    sprintf(
+                        'The %s query cannot have %s here.',
+                        $this->operation->keyword(),
+                        $stage->clauseName(),
                     )
                 );
             }
@@ -149,7 +193,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
     }
 
     /**
-     * 'name' belongs to $table (the builder's table by default), 'clients.name' names its own table.
+     * 'name' belongs to $table (the builder's table by default), 'posts.title' names its own table.
      */
     protected function column(string $field, ?string $table = null): string
     {
@@ -159,9 +203,6 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
         return $this->quote($table) . '.' . $this->quote($field);
     }
 
-    /**
-     * Values of the row in the order of $fields. Every row of a batch must have exactly the same columns.
-     */
     protected function valuesOfRow(mixed $row, array $fields, string $method): array
     {
         if (!is_array($row) || count($row) !== count($fields)) {

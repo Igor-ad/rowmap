@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\Tests\Unit\QueryBuilder;
 
-use Closure;
-
 final class JoinTest extends SharedQueryTestCase
 {
     public static function queries(): array

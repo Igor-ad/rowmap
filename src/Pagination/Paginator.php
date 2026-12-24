@@ -78,7 +78,9 @@ readonly class Paginator
         }
     }
 
-    /** @return array{0: array, 1: bool} the models and whether the query found one row more */
+    /**
+     * @return array{0: array, 1: bool}
+     */
     private function window(
         string $operator,
         int|string|null $cursor,

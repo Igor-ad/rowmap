@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\Tests\Integration;
 
-/** Statements that recreate the tables of the integration tests in any of the databases */
 class IntegrationSchema
 {
     /** {key} is the primary key of the database, {q} its quote: PostgreSQL turns unquoted camelCase into lower case */

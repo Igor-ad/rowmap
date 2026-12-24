@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
-use Autodoctor\Rowmap\QueryBuilder\Stage;
+use Autodoctor\Rowmap\QueryBuilder\Operation;
 
 trait Insert
 {
@@ -13,8 +13,8 @@ trait Insert
         $this->assertNotEmpty($params, 'insert');
         $fieldsString = $this->getStringOfFieldsToInsert($params);
         $paramsString = implode(', ', array_map(fn($value): string => $this->addParam($value), $params));
-        $this->add(
-            Stage::Operation,
+        $this->addOperation(
+            Operation::Insert,
             'INSERT INTO ' . $this->quote($this->table) . ' (' . $fieldsString . ')' . " VALUES ($paramsString)",
         );
 
@@ -22,7 +22,6 @@ trait Insert
     }
 
     /**
-     * One INSERT with many rows: INSERT INTO t (a, b) VALUES (:param1, :param2), (:param3, :param4).
      * The columns are taken from the first row, the other rows must have the same ones in any order.
      */
     public function insertBatch(array $rows): self
@@ -39,8 +38,8 @@ trait Insert
             )) . ')',
             $rows,
         );
-        $this->add(
-            Stage::Operation,
+        $this->addOperation(
+            Operation::Insert,
             'INSERT INTO ' . $this->quote($this->table)
             . ' (' . implode(', ', array_map(fn($field) => $this->quote($field), $fields)) . ')'
             . ' VALUES ' . implode(', ', $tuples),

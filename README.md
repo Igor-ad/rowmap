@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.10.0-green)
+![Release](https://img.shields.io/badge/Release_0.10.1-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -658,6 +658,14 @@ given ones. The parameters:
 A condition starts with `where*`, continues with `and*` or `or*` (only the combinations of the table exist).
 Comparison operators: `=`, `!=`, `<>`, `>`, `>=`, `<`, `<=`. Directions of `orderBy` are `ASC` and `DESC` in any case.
 
+Limitations:
+
+- Conditions are not grouped with brackets, and `AND` binds tighter than `OR`: `where(a)->orWhere(b)->andWhere(c)`
+  means `a OR (b AND c)`.
+- After `selfJoin()` name the columns with their alias (`'child.id'`): a plain name still points to the table.
+- `whereLike()` takes a pattern: `%` and `_` in a text typed by a user work as wildcards too.
+- The related models come in the order the database returns them.
+
 ## Databases
 
 | Database | PDO driver | Builder | Specifics |
@@ -673,7 +681,8 @@ builder, and repositories use it, so the same code runs on all three databases. 
 PostgreSQL notes:
 
 - Names are quoted, so they are case sensitive: a column created as `userId` without quotes is stored as `userid`. Quote such names in the table definition.
-- `create()` takes the new key from `lastInsertId()`, so the table needs a sequence (`serial` or `identity`) on that key.
+- `create()` takes a new key from `lastInsertId()`, so a key the database generates needs a sequence
+  (`serial` or `identity`).
 - `LIKE` is case sensitive, use `whereILike` for a search that is not.
 
 ## Exceptions

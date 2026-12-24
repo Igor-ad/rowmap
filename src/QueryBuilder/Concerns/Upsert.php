@@ -19,8 +19,8 @@ trait Upsert
     }
 
     /**
-     * @param string[] $uniqueBy columns of the unique key that makes the conflict
-     * @param string[]|null $update columns to change on a conflict, null means all inserted ones except $uniqueBy
+     * @param string[] $uniqueBy
+     * @param string[]|null $update null means all inserted columns except $uniqueBy
      */
     public function upsertBatch(array $rows, array $uniqueBy, ?array $update = null): self
     {

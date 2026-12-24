@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\Tests\Feature\Repository;
 
+use Autodoctor\Rowmap\Database\Connection;
 use Autodoctor\Rowmap\Enums\SortDirection;
 use Autodoctor\Rowmap\Exception\ModelNotFoundException;
 use Autodoctor\Rowmap\Examples\Models\Post;
@@ -196,6 +197,36 @@ final class RepositoryTest extends DatabaseTestCase
         $this->assertNotSame($this->users, $withPosts);
         $this->assertFalse(isset($this->users->getModel(1)->posts));
         $this->assertTrue(isset($withPosts->getModel(1)->posts));
+    }
+
+    public function testWithAddsToTheRelationsAlreadyAsked(): void
+    {
+        $user = $this->users->with('posts')->with('profile')->getModel(1);
+
+        $this->assertTrue(isset($user->posts));
+        $this->assertTrue(isset($user->profile));
+    }
+
+    public function testAListOfIdsLongerThanOneQueryTakesIsLoadedInParts(): void
+    {
+        $ids = [...range(1, 40000), 1];
+
+        $users = $this->users->with('posts')->getModelsByIDs($ids);
+
+        $this->assertSame(count($this->users->getAllModels()->all()), count($users->all()));
+        $this->assertTrue(isset($users->first()->posts));
+    }
+
+    public function testAFloatIsStoredWithAllItsDigits(): void
+    {
+        $pdo = new PDO('sqlite::memory:');
+        $pdo->exec('CREATE TABLE numbers (amount REAL)');
+        $connection = new Connection($pdo);
+        $amount = 0.1 + 0.2;
+
+        $connection->run($connection->query('numbers')->insert(['amount' => $amount]));
+
+        $this->assertSame($amount, $pdo->query('SELECT amount FROM numbers')->fetchColumn());
     }
 
     public function testEmptySelectionLoadsNoRelations(): void

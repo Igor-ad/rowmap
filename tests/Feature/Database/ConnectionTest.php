@@ -12,6 +12,7 @@ use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
 use Autodoctor\Rowmap\QueryBuilder\PostgreSql\QueryBuilder as PostgreSqlQueryBuilder;
 use Autodoctor\Rowmap\QueryBuilder\SQLite\QueryBuilder as SqliteQueryBuilder;
 use Autodoctor\Rowmap\Tests\Feature\DatabaseTestCase;
+use Autodoctor\Rowmap\Tests\DriverPdo;
 use PDO;
 use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,26 +21,6 @@ use stdClass;
 
 final class ConnectionTest extends DatabaseTestCase
 {
-    /** A PDO that only reports a driver, so no server is needed */
-    private static function pdoOfDriver(string $driver): PDO
-    {
-        return new class ($driver) extends PDO {
-            public function __construct(private readonly string $driver)
-            {
-            }
-
-            public function getAttribute(int $attribute): mixed
-            {
-                return $this->driver;
-            }
-
-            public function setAttribute(int $attribute, mixed $value): bool
-            {
-                return true;
-            }
-        };
-    }
-
     public static function drivers(): array
     {
         return [
@@ -52,7 +33,7 @@ final class ConnectionTest extends DatabaseTestCase
     #[DataProvider('drivers')]
     public function testPicksTheBuilderOfTheDriver(string $driver, string $builderClass): void
     {
-        $builder = (new Connection(self::pdoOfDriver($driver)))->query('users');
+        $builder = (new Connection(new DriverPdo($driver)))->query('users');
 
         $this->assertInstanceOf($builderClass, $builder);
     }
@@ -68,7 +49,7 @@ final class ConnectionTest extends DatabaseTestCase
         $this->expectException(UnsupportedDriverException::class);
         $this->expectExceptionMessage('Unsupported PDO driver: ' . $driver);
 
-        (new Connection(self::pdoOfDriver($driver)))->query('users');
+        (new Connection(new DriverPdo($driver)))->query('users');
     }
 
     public function testQueryStartsFromRawSql(): void

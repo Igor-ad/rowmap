@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
+use Autodoctor\Rowmap\QueryBuilder\Operation;
 use Autodoctor\Rowmap\QueryBuilder\Stage;
 
 trait Select
@@ -11,7 +12,7 @@ trait Select
     public function select(array|string $fields = '*'): self
     {
         $fieldsString = $this->getFieldsString($fields);
-        $this->add(Stage::Operation, "SELECT $fieldsString");
+        $this->addOperation(Operation::Select, "SELECT $fieldsString");
 
         return $this;
     }

@@ -5,37 +5,13 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\Tests\Feature\Examples\Database;
 
 use Autodoctor\Rowmap\Examples\Database\ExampleSchema;
+use Autodoctor\Rowmap\Tests\DriverPdo;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ExampleSchemaTest extends TestCase
 {
-    /** A PDO that reports a driver and keeps the statements instead of running them, so no server is needed */
-    private static function recordingPdo(string $driver): object
-    {
-        return new class ($driver) extends PDO {
-            /** @var string[] */
-            public array $statements = [];
-
-            public function __construct(private readonly string $driver)
-            {
-            }
-
-            public function getAttribute(int $attribute): mixed
-            {
-                return $this->driver;
-            }
-
-            public function exec(string $statement): int|false
-            {
-                $this->statements[] = $statement;
-
-                return 0;
-            }
-        };
-    }
-
     public static function drivers(): array
     {
         return [
@@ -51,7 +27,7 @@ final class ExampleSchemaTest extends TestCase
         string $used,
         string $notUsed,
     ): void {
-        $pdo = self::recordingPdo($driver);
+        $pdo = new DriverPdo($driver);
 
         ExampleSchema::create($pdo);
 
@@ -64,7 +40,7 @@ final class ExampleSchemaTest extends TestCase
     #[DataProvider('drivers')]
     public function testCreatesEveryTableOnlyIfItIsMissing(string $driver): void
     {
-        $pdo = self::recordingPdo($driver);
+        $pdo = new DriverPdo($driver);
 
         ExampleSchema::create($pdo);
 

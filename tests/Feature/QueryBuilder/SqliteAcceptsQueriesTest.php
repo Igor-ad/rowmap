@@ -16,9 +16,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A matching string does not prove that the query is valid, so SQLite (in memory) compiles every query of the
- * unit tests too. The cases are the ones of the unit tests: the SQL is written once. The PostgreSQL only syntax
- * is checked by the integration tests on a real server.
+ * SQLite (in memory) compiles every query of the unit tests too.
+ * The cases are the ones of the unit tests: the SQL is written once.
+ * The PostgreSQL only syntax is checked by the integration tests on a real server.
  */
 final class SqliteAcceptsQueriesTest extends TestCase
 {

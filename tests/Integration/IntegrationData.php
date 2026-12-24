@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\Tests\Integration;
 
-/** Rows of the integration tables, the keys are the names of the columns. Only Anna has posts */
 class IntegrationData
 {
     public const array USERS = [

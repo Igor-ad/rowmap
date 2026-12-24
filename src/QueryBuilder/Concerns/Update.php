@@ -5,23 +5,23 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
 use Autodoctor\Rowmap\Exception\InvalidQueryException;
-use Autodoctor\Rowmap\QueryBuilder\Stage;
+use Autodoctor\Rowmap\QueryBuilder\Operation;
 
 trait Update
 {
+    use AssertsUniqueKeys;
+
     public function update(array $params): self
     {
         $this->assertNotEmpty($params, 'update');
         $paramsString = $this->getUpdateParamsString($params);
-        $this->add(Stage::Operation, 'UPDATE ' . $this->quote($this->table) . ' SET ' . $paramsString);
+        $this->addOperation(Operation::Update, 'UPDATE ' . $this->quote($this->table) . ' SET ' . $paramsString);
 
         return $this;
     }
 
     /**
-     * One UPDATE that gives every row its own values, found by the key column:
-     * UPDATE t SET a = CASE id WHEN :param1 THEN :param2 ... ELSE a END WHERE id IN (...).
-     * Works the same in every database. It is a complete query: no conditions are added after it.
+     * It is a complete query: no conditions are added after it.
      */
     public function updateBatch(array $rows, string $key = 'id'): self
     {
@@ -42,6 +42,7 @@ trait Update
         $values = array_map(fn($row): array => $this->valuesOfRow($row, $fields, 'updateBatch'), $rows);
         $keyIndex = array_search($key, $fields, true);
         $keys = array_column($values, $keyIndex);
+        $this->assertUniqueKeys($keys);
 
         $assignments = array_map(
             fn(string $column): string => $this->quote($column) . ' = CASE ' . $this->quote($key)
@@ -55,8 +56,8 @@ trait Update
         );
         $keyParams = implode(', ', array_map(fn($value): string => $this->addParam($value), $keys));
 
-        $this->add(
-            Stage::Operation,
+        $this->addOperation(
+            Operation::UpdateBatch,
             'UPDATE ' . $this->quote($this->table) . ' SET ' . implode(', ', $assignments)
             . ' WHERE ' . $this->quote($key) . ' IN (' . $keyParams . ')',
         );

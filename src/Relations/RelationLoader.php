@@ -16,7 +16,7 @@ readonly class RelationLoader
 
     /**
      * @param object[] $models models of one class
-     * @param string[] $paths  for example ['client', 'user.rd']
+     * @param string[] $paths  for example ['profile', 'posts.author']
      */
     public function load(array $models, array $paths): void
     {
@@ -39,7 +39,9 @@ readonly class RelationLoader
         }
     }
 
-    /** ['user.rd', 'client'] => ['user' => ['rd'], 'client' => []] */
+    /**
+     * ['posts.author', 'profile'] => ['posts' => ['author'], 'profile' => []]
+     */
     private function groupPaths(array $paths): array
     {
         $grouped = [];
@@ -67,11 +69,12 @@ readonly class RelationLoader
             return [];
         }
 
-        $builder = $this->connection->query($relation->modelClass::TABLE)
-            ->select()->from()
-            ->whereIn($relation->relatedKey, $keys);
-
-        return $this->connection->fetchModels($builder, $relation->modelClass);
+        return $this->connection->fetchModelsIn(
+            $relation->modelClass::TABLE,
+            $relation->relatedKey,
+            $keys,
+            $relation->modelClass,
+        );
     }
 
     private function attach(array $models, string $name, Relation $relation, array $related): void

@@ -10,15 +10,48 @@ use PDOStatement;
 
 trait FetchesRows
 {
+    private const int MAX_PARAMS_IN_LIST = 5000;
+
     abstract public function run(QueryBuilderInterface $builder): PDOStatement;
 
-    /** @return object[] */
+    abstract public function query(string $table, string $sql = ''): QueryBuilderInterface;
+
+    /**
+     * @return object[]
+     */
     public function fetchModels(QueryBuilderInterface $builder, string $modelClass): array
     {
         return $this->run($builder)->fetchAll(PDO::FETCH_CLASS, $modelClass);
     }
 
-    /** @return array<int, array<string, mixed>> */
+    /**
+     * The models whose column has one of the values. A long list goes in several queries: databases limit
+     * the number of params of one query.
+     *
+     * @return object[]
+     */
+    public function fetchModelsIn(
+        string $table,
+        string $column,
+        array $values,
+        string $modelClass,
+        array|string $fields = '*',
+    ): array {
+        $chunks = array_chunk(array_values(array_unique($values)), self::MAX_PARAMS_IN_LIST);
+        $models = array_map(
+            fn(array $chunk): array => $this->fetchModels(
+                $this->query($table)->select($fields)->from()->whereIn($column, $chunk),
+                $modelClass,
+            ),
+            $chunks,
+        );
+
+        return array_merge(...$models);
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function fetchAssoc(QueryBuilderInterface $builder): array
     {
         return $this->run($builder)->fetchAll(PDO::FETCH_ASSOC);
@@ -48,7 +81,7 @@ trait FetchesRows
     }
 
     /**
-     * @return array<int, mixed> the first column of every row: [1, 2, 3] 
+     * @return array<int, mixed> the first column of every row: [1, 2, 3]
      */
     public function fetchColumn(QueryBuilderInterface $builder): array
     {
@@ -56,7 +89,7 @@ trait FetchesRows
     }
 
     /**
-     * @return array<int|string, mixed> the first column as the key, the second as the value: [id => name]
+     * @return array<int|string, mixed> exactly two columns: the key and the value [id => name]
      */
     public function fetchKeyPair(QueryBuilderInterface $builder): array
     {

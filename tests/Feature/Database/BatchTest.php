@@ -178,6 +178,22 @@ final class BatchTest extends DatabaseTestCase
         }
     }
 
+    public static function repeatedKeyChunkSizes(): array
+    {
+        return ['both rows in one chunk' => [500], 'rows in different chunks' => [1]];
+    }
+
+    #[DataProvider('repeatedKeyChunkSizes')]
+    public function testRejectsAKeyRepeatedInABatchUpdate(int $chunkSize): void
+    {
+        $rows = [['id' => 1, 'name' => 'first'], ['id' => 1, 'name' => 'second']];
+
+        $this->expectException(InvalidQueryException::class);
+        $this->expectExceptionMessage('the same key');
+
+        $this->connection->updateBatch('users', $rows, 'id', $chunkSize);
+    }
+
     public static function brokenBatches(): array
     {
         return [

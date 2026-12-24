@@ -14,7 +14,6 @@ use Closure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/** The query is assembled by the stages, the order of the calls does not matter */
 final class StageTest extends TestCase
 {
     private static function users(): QueryBuilderInterface
@@ -166,6 +165,84 @@ final class StageTest extends TestCase
         $builder->getSql();
     }
 
+    public static function partsThatDoNotFit(): array
+    {
+        return [
+            'WHERE after updateBatch' => [
+                fn() => self::users()->updateBatch([['id' => 1, 'name' => 'a']])->where('id', '=', 2),
+                'UPDATE query cannot have WHERE',
+            ],
+            'WHERE after upsert' => [
+                fn() => self::users()->upsert(['id' => 1, 'name' => 'a'], ['id'])->where('id', '=', 2),
+                'INSERT query cannot have WHERE',
+            ],
+            'LIMIT after upsert' => [
+                fn() => self::users()->upsert(['id' => 1, 'name' => 'a'], ['id'])->limit(1),
+                'INSERT query cannot have LIMIT',
+            ],
+            'WHERE after insert' => [
+                fn() => self::users()->insert(['name' => 'a'])->where('id', '=', 2),
+                'INSERT query cannot have WHERE',
+            ],
+            'JOIN in update' => [
+                fn() => self::users()->update(['name' => 'a'])->join('posts', 'userId', '=', 'id'),
+                'UPDATE query cannot have JOIN',
+            ],
+            'FROM in delete' => [fn() => self::users()->delete()->from(), 'DELETE query cannot have FROM'],
+            'selectJoin without select' => [
+                fn() => self::users()->selectJoin('posts', 'title')->from(),
+                'need select()',
+            ],
+            'AND without WHERE' => [
+                fn() => self::users()->select()->from()->andWhere('id', '=', 1),
+                'needs a WHERE condition',
+            ],
+        ];
+    }
+
+    #[DataProvider('partsThatDoNotFit')]
+    public function testPartsThatDoNotFitTheQueryThrow(Closure $build, string $message): void
+    {
+        $builder = $build();
+
+        $this->expectException(InvalidQueryException::class);
+        $this->expectExceptionMessage($message);
+
+        $builder->getSql();
+    }
+
+    public static function partsOfOneDialect(): array
+    {
+        return [
+            'ORDER BY in a PostgreSQL delete' => [
+                fn() => PostgreSqlQueryBuilder::make('users')->delete()->orderBy('id'),
+                'DELETE query cannot have ORDER BY',
+            ],
+            'LIMIT in a PostgreSQL update' => [
+                fn() => PostgreSqlQueryBuilder::make('users')->update(['name' => 'a'])->limit(1),
+                'UPDATE query cannot have LIMIT',
+            ],
+            'index hint in a MySQL delete' => [
+                fn() => MySqlQueryBuilder::make('users')->delete()->useIndex('idx'),
+                'DELETE query cannot have index hints',
+            ],
+        ];
+    }
+
+    #[DataProvider('partsOfOneDialect')]
+    public function testPartsTheDialectDoesNotHaveThrow(Closure $build, string $message): void
+    {
+        $this->testPartsThatDoNotFitTheQueryThrow($build, $message);
+    }
+
+    public function testSqliteDeleteTakesAnIndexHint(): void
+    {
+        $this->assertSame(
+            'DELETE FROM `users` INDEXED BY `idx`;',
+            SqliteQueryBuilder::make('users')->delete()->indexedBy('idx')->getSql(),
+        );
+    }
+
     public function testRawSqlStartIsNotCheckedForRepeats(): void
     {
         $builder = MySqlQueryBuilder::make('users', 'SELECT u.* FROM users u')->select()->limit(1);
@@ -181,9 +258,12 @@ final class StageTest extends TestCase
         sort($sorted);
 
         $this->assertSame($sorted, $weights);
-        $this->assertSame([Stage::Operation, Stage::From, Stage::Where, Stage::Limit, Stage::Conflict],array_values(array_filter(
-            Stage::cases(),
-            fn(Stage $stage): bool => $stage->onceName() !== null,
-        )));
+        $this->assertSame(
+            [Stage::Operation, Stage::From, Stage::Where, Stage::Limit, Stage::Conflict],
+            array_values(array_filter(
+                Stage::cases(),
+                fn(Stage $stage): bool => $stage->onceName() !== null,
+            ))
+        );
     }
 }

@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.10.1]
+
+- **Fixed** `create()` looks the new row up by `Model::KEY`, not by `id`. A key set in the model is used as it is.
+- **Fixed** `with()` adds relations to the ones already asked for instead of replacing them.
+- **Fixed** an array or an object that is not `Stringable` as a value throws `InvalidQueryException`. An array used
+  to be saved as the text `Array`.
+- **Fixed** clauses that do not fit the query (`where()` after `insert()`, `upsert()` or `updateBatch()`, `join()`
+  in `update()`, `andWhere()` without `where()` and so on) throw `InvalidQueryException`.
+- **Fixed** `updateBatch()` throws on a key repeated in the rows.
+- **Fixed** `orderBy()` and `limit()` in a PostgreSQL `update()` or `delete()`, and index hints in a MySQL `delete()`,
+  throw `InvalidQueryException`.
+- **Fixed** relations and `getModelsByIDs()` with a very long list of keys load it in several queries of 5000 values.
+- **Fixed** a float is saved with all its digits, not rounded to 14.
+
 ## [0.10.0]
 
 - `upsert()` and `upsertBatch()` in the builders, `Connection::upsertBatch()` with chunks in one transaction.

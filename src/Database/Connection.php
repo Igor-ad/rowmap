@@ -54,7 +54,11 @@ readonly class Connection
 
         /** @var ParamDto $param */
         foreach ($builder->getParams() as $param) {
-            $statement->bindValue($param->param, $param->value, $param->type);
+            // PDO casts a float with the `precision` setting (14 digits), json_encode keeps all of them
+            $value = is_float($param->value) && is_finite($param->value)
+                ? json_encode($param->value)
+                : $param->value;
+            $statement->bindValue($param->param, $value, $param->type);
         }
 
         $statement->execute();

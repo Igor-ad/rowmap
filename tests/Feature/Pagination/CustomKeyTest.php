@@ -84,6 +84,17 @@ final class CustomKeyTest extends TestCase
         $this->assertSame('Poland', $this->countries->getModel('Poland', 'name')->name);
     }
 
+    public function testCreateFindsTheNewRowByTheKey(): void
+    {
+        $country = new class extends Country {
+            protected array $fillable = ['code', 'name'];
+        };
+        $country->code = 'IT';
+        $country->name = 'Italy';
+
+        $this->assertSame('Italy', $this->countries->create($country)->name);
+    }
+
     public function testBatchUpdateUsesTheKeyByDefault(): void
     {
         $france = $this->countries->getModel('FR');

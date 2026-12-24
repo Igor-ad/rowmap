@@ -24,6 +24,23 @@ enum Stage: int
     case Limit = 11; // LIMIT with OFFSET, OFFSET always follows LIMIT
     case Conflict = 12; // What UPSERT does with a row whose key exists
 
+    public function clauseName(): string
+    {
+        return match ($this) {
+            self::Operation => 'SELECT, INSERT, UPDATE or DELETE',
+            self::Columns => 'selected columns',
+            self::From => 'FROM',
+            self::Hints => 'index hints',
+            self::Join => 'JOIN',
+            self::Where, self::WhereConditions => 'WHERE',
+            self::Group => 'GROUP BY',
+            self::Having => 'HAVING',
+            self::Order => 'ORDER BY',
+            self::Limit => 'LIMIT',
+            self::Conflict => 'UPSERT',
+        };
+    }
+
     public function onceName(): ?string
     {
         return match ($this) {
