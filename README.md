@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.14.0-green)
+![Release](https://img.shields.io/badge/Release_0.15.0-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -44,6 +44,7 @@ Some of them may come in later versions, see the [Roadmap](#roadmap).
 - [Query builder](#query-builder)
   - [Condition groups](#condition-groups)
   - [Comparing columns](#comparing-columns)
+  - [Subqueries](#subqueries)
   - [Table aliases](#table-aliases)
   - [Raw SQL and the fluent syntax](#raw-sql-and-the-fluent-syntax)
   - [Safety](#safety)
@@ -246,6 +247,26 @@ $connection->query('posts')->select()->from()
 ```sql
 SELECT * FROM `posts` WHERE `posts`.`updated_at` > `posts`.`created_at`;
 ```
+
+### Subqueries
+
+All the `*Exists*` methods take either raw SQL or a table and a closure with the conditions of a subquery:
+
+```php
+$connection->query('users')->select()->from()
+    ->where('age', '>', 18)
+    ->andExistsWhere('posts', fn($posts) => $posts
+        ->whereColumn('userId', '=', 'users.id')
+        ->andWhere('title', '=', 'News'));
+```
+
+```sql
+SELECT * FROM `users` WHERE `users`.`age` > :param1
+    AND EXISTS (SELECT 1 FROM `posts` WHERE `posts`.`userId` = `users`.`id` AND `posts`.`title` = :param2);
+```
+
+The values are bound as parameters. Plain names of columns belong to the table of the subquery, name the outer ones
+with their table or alias. A subquery can have joins, groups and subqueries of its own.
 
 ### Table aliases
 
@@ -676,14 +697,14 @@ A model that does not extend `Model` and only implements `ModelInterface` has to
 
 | Group | Methods |
 |---|---|
-| Selection | `select()`, `select($fields)`<br>`selectJoin($joinTable, $field)`<br>`selectCount()`, `selectCount($field)`<br>`selectSum($field)`, `selectAvg($field)`, `selectMin($field)`, `selectMax($field)`<br>`from()` |
+| Selection | `select()`, `select($fields)`<br>`selectDistinct()`, `selectDistinct($fields)`<br>`selectJoin($joinTable, $field)`<br>`selectCount()`, `selectCount($field)`<br>`selectSum($field)`, `selectAvg($field)`, `selectMin($field)`, `selectMax($field)`<br>`from()` |
 | Conditions | `where($field, $operator, $value)`, `andWhere($field, $operator, $value)`, `orWhere($field, $operator, $value)`<br>`whereNot($field, $operator, $value)`, `andNotWhere($field, $operator, $value)`, `orNotWhere($field, $operator, $value)`<br>`whereColumn($field, $operator, $otherField)`, `andWhereColumn($field, $operator, $otherField)`, `orWhereColumn($field, $operator, $otherField)` |
 | Condition groups | `whereGroup($conditions)`, `andWhereGroup($conditions)`, `orWhereGroup($conditions)` |
 | Conditions with `NULL` | `whereIsNull($field)`, `whereIsNotNull($field)`<br>`andIsNullWhere($field)`, `andIsNotNullWhere($field)`<br>`orIsNullWhere($field)`, `orIsNotNullWhere($field)` |
 | Conditions with a list | `whereIn($field, $params)`, `whereNotIn($field, $params)`<br>`andInWhere($field, $params)`, `andNotInWhere($field, $params)`<br>`orInWhere($field, $params)`, `orNotInWhere($field, $params)` |
 | Conditions with a range | `whereBetween($field, $from, $to)`, `whereNotBetween($field, $from, $to)`<br>`andBetween($field, $from, $to)`, `andNotBetween($field, $from, $to)`, `orBetween($field, $from, $to)`, `orNotBetween($field, $from, $to)` |
 | Conditions with a pattern | `whereLike($field, $pattern)`, `whereNotLike($field, $pattern)`<br>`andLikeWhere($field, $pattern)`, `andNotLikeWhere($field, $pattern)`, `orLikeWhere($field, $pattern)`, `orNotLikeWhere($field, $pattern)` |
-| Conditions with a subquery | `whereExists($subQuery)`, `whereNotExists($subQuery)`<br>`andExistsWhere($subQuery)`, `andNotExistsWhere($subQuery)`<br>`orExistsWhere($subQuery)`, `orNotExistsWhere($subQuery)` |
+| Conditions with a subquery | `whereExists($subQuery)`, `whereNotExists($subQuery)`<br>`andExistsWhere($subQuery)`, `andNotExistsWhere($subQuery)`<br>`orExistsWhere($subQuery)`, `orNotExistsWhere($subQuery)`<br>each also as `($table, $conditions)` |
 | Several conditions at once | `whereMultiFilterEqual($filters)`, `andMultiFilterEqualWhere($filters)`<br>`whereMultiFilter($filters)`, `andMultiFilterWhere($filters)` |
 | Joins | `join($joinTable, $joinField, $operator, $field)`<br>`leftJoin($joinTable, $joinField, $operator, $field)`<br>`rightJoin($joinTable, $joinField, $operator, $field)`<br>`crossJoin($joinTable)` |
 | Grouping, order, limit | `groupBy($field)`, `groupBy($field, $groupByTable)`<br>`havingCount($field, $operator, $value)`, `havingSum($field, $operator, $value)`<br>`havingAvg($field, $operator, $value)`, `havingMin($field, $operator, $value)`, `havingMax($field, $operator, $value)`<br>`orderBy($field)`, `orderBy($field, $direction)`<br>`limit($limit)`, `limit($limit, $offset)` |
@@ -700,7 +721,7 @@ given ones. The parameters:
 | `$field`, `$joinField`, `$otherField` | a column, `'name'` or `'posts.title'` (a table or an alias, then the column); letters, digits and `_` only |
 | `$operator` | `=`, `!=`, `<>`, `>`, `>=`, `<`, `<=` |
 | `$value`, `$from`, `$to`, `$pattern` | a value, it is bound as a parameter: `18`, `'Anna'`, `'%an%'` |
-| `$conditions` | a closure that adds conditions to the group it receives |
+| `$conditions` | a closure that adds conditions to the group or subquery it receives |
 | `$params` | a list for the `*In` methods: `[1, 2, 3]`; a map of columns for `insert` and `update`: `['name' => 'Anna']` |
 | `$rows` | a list of rows for the batch methods: `[['name' => 'Anna'], ['name' => 'Boris']]` |
 | `$key` | the column that finds the row in `updateBatch`: `'id'` |

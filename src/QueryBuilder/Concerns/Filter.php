@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
 use Autodoctor\Rowmap\QueryBuilder\Stage;
+use Closure;
 
 trait Filter
 {
@@ -30,6 +31,14 @@ trait Filter
                 $this->column($other),
             )
         );
+
+        return $this;
+    }
+
+    private function exists(Stage $stage, string $keyword, string $subQueryOrTable, ?Closure $conditions): self
+    {
+        $subQuery = $conditions === null ? $subQueryOrTable : $this->subQuery($subQueryOrTable, $conditions);
+        $this->add($stage, " $keyword ($subQuery)");
 
         return $this;
     }
@@ -121,46 +130,34 @@ trait Filter
         return $this;
     }
 
-    public function whereExists(string $subQuery): self
+    public function whereExists(string $subQueryOrTable, ?Closure $conditions = null): self
     {
-        $this->add(Stage::Where, " WHERE EXISTS ($subQuery)");
-
-        return $this;
+        return $this->exists(Stage::Where, 'WHERE EXISTS', $subQueryOrTable, $conditions);
     }
 
-    public function whereNotExists(string $subQuery): self
+    public function whereNotExists(string $subQueryOrTable, ?Closure $conditions = null): self
     {
-        $this->add(Stage::Where, " WHERE NOT EXISTS ($subQuery)");
-
-        return $this;
+        return $this->exists(Stage::Where, 'WHERE NOT EXISTS', $subQueryOrTable, $conditions);
     }
 
-    public function andExistsWhere(string $subQuery): self
+    public function andExistsWhere(string $subQueryOrTable, ?Closure $conditions = null): self
     {
-        $this->add(Stage::WhereConditions, " AND EXISTS ($subQuery)");
-
-        return $this;
+        return $this->exists(Stage::WhereConditions, 'AND EXISTS', $subQueryOrTable, $conditions);
     }
 
-    public function andNotExistsWhere(string $subQuery): self
+    public function andNotExistsWhere(string $subQueryOrTable, ?Closure $conditions = null): self
     {
-        $this->add(Stage::WhereConditions, " AND NOT EXISTS ($subQuery)");
-
-        return $this;
+        return $this->exists(Stage::WhereConditions, 'AND NOT EXISTS', $subQueryOrTable, $conditions);
     }
 
-    public function orExistsWhere(string $subQuery): self
+    public function orExistsWhere(string $subQueryOrTable, ?Closure $conditions = null): self
     {
-        $this->add(Stage::WhereConditions, " OR EXISTS ($subQuery)");
-
-        return $this;
+        return $this->exists(Stage::WhereConditions, 'OR EXISTS', $subQueryOrTable, $conditions);
     }
 
-    public function orNotExistsWhere(string $subQuery): self
+    public function orNotExistsWhere(string $subQueryOrTable, ?Closure $conditions = null): self
     {
-        $this->add(Stage::WhereConditions, " OR NOT EXISTS ($subQuery)");
-
-        return $this;
+        return $this->exists(Stage::WhereConditions, 'OR NOT EXISTS', $subQueryOrTable, $conditions);
     }
 
     /**

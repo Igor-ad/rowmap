@@ -10,6 +10,7 @@ use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\FilterTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\GroupTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\JoinTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\SelectTest;
+use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\SubQueryTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\SQLite\QueryBuilderTest as SqliteCases;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\WriteTest;
 use Closure;
@@ -30,6 +31,7 @@ final class SqliteAcceptsQueriesTest extends TestCase
 
         $classes = [
             SelectTest::class,
+            SubQueryTest::class,
             FilterTest::class,
             FilterGroupTest::class,
             AliasTest::class,

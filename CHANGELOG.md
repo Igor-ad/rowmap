@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.15.0]
+
+- **Added** subqueries built by the builder: every `*Exists*` method also takes a table and a closure.
+- **Added** `selectDistinct()`.
+
 ## [0.14.0]
 
 - **Added** `orNotWhere()`, `orIsNullWhere()`, `orIsNotNullWhere()`, `orInWhere()`, `orNotInWhere()`,

@@ -8,7 +8,7 @@ use Autodoctor\Rowmap\Model\Model;
 use Autodoctor\Rowmap\Relations\Relation;
 
 /**
- * The table of links of a many to many relation: a user has many roles, a role belongs to many users.
+ * The table of links of a many-to-many relation.
  * It is a model like any other, so each side is a plain relation to it.
  */
 class UserRole extends Model

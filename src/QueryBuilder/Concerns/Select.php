@@ -17,6 +17,14 @@ trait Select
         return $this;
     }
 
+    public function selectDistinct(array|string $fields = '*'): self
+    {
+        $fieldsString = $this->getFieldsString($fields);
+        $this->addOperation(Operation::Select, "SELECT DISTINCT $fieldsString");
+
+        return $this;
+    }
+
     public function selectJoin(string $joinTable, string $field): self
     {
         $fieldString = $this->mergeFieldAndAliasIntoString($field, $joinTable);

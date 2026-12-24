@@ -184,16 +184,40 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
         return ComparisonOperator::parse($operator)->value;
     }
 
-    /** The group is a builder of its own, its placeholders go on from the ones of this query */
     protected function group(Stage $stage, string $keyword, Closure $conditions): void
     {
-        $group = new static($this->tableReference);
-        $group->paramNumber = $this->paramNumber;
+        $group = $this->nested($this->tableReference);
         $conditions($group);
 
         $this->add($stage, sprintf(' %s (%s)', $keyword, $group->groupSql()));
-        $this->paramNumber = $group->paramNumber;
-        $this->params = [...$this->params, ...$group->params];
+        $this->takeParamsOf($group);
+    }
+
+    protected function subQuery(string $tableReference, Closure $conditions): string
+    {
+        $subQuery = $this->nested($tableReference);
+        $subQuery->select('1')->from();
+        $conditions($subQuery);
+
+        $sql = substr($subQuery->getSql(), 0, -strlen(';'));
+        $this->takeParamsOf($subQuery);
+
+        return $sql;
+    }
+
+    /** A builder whose placeholders go on from the ones of this query */
+    private function nested(string $tableReference): static
+    {
+        $builder = new static($tableReference);
+        $builder->paramNumber = $this->paramNumber;
+
+        return $builder;
+    }
+
+    private function takeParamsOf(self $builder): void
+    {
+        $this->paramNumber = $builder->paramNumber;
+        $this->params = [...$this->params, ...$builder->params];
     }
 
     private function groupSql(): string

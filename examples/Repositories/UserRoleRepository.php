@@ -9,7 +9,7 @@ use Autodoctor\Rowmap\Examples\Models\UserRole;
 use Autodoctor\Rowmap\Repository\Repository;
 
 /**
- * The repository of the links of a many to many relation. Reading the roles of users needs no repository
+ * The repository of the links of a many-to-many relation. Reading the roles of users needs no repository
  * (`$users->with('userRoles.role')`), the repository is for writing the links and for the queries by them.
  */
 class UserRoleRepository extends Repository

@@ -30,12 +30,18 @@ interface FilterInterface
     public function andWhereGroup(Closure $conditions): QueryBuilderInterface;
     /** @param Closure(FilterInterface): mixed $conditions */
     public function orWhereGroup(Closure $conditions): QueryBuilderInterface;
-    public function whereExists(string $subQuery): QueryBuilderInterface;
-    public function whereNotExists(string $subQuery): QueryBuilderInterface;
-    public function andExistsWhere(string $subQuery): QueryBuilderInterface;
-    public function andNotExistsWhere(string $subQuery): QueryBuilderInterface;
-    public function orExistsWhere(string $subQuery): QueryBuilderInterface;
-    public function orNotExistsWhere(string $subQuery): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $conditions */
+    public function whereExists(string $subQueryOrTable, ?Closure $conditions = null): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $conditions */
+    public function whereNotExists(string $subQueryOrTable, ?Closure $conditions = null): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $conditions */
+    public function andExistsWhere(string $subQueryOrTable, ?Closure $conditions = null): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $conditions */
+    public function andNotExistsWhere(string $subQueryOrTable, ?Closure $conditions = null): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $conditions */
+    public function orExistsWhere(string $subQueryOrTable, ?Closure $conditions = null): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $conditions */
+    public function orNotExistsWhere(string $subQueryOrTable, ?Closure $conditions = null): QueryBuilderInterface;
     public function whereMultiFilterEqual(array $filters = []): QueryBuilderInterface;
     public function andMultiFilterEqualWhere(array $filters = []): QueryBuilderInterface;
     public function whereMultiFilter(array $filters = []): QueryBuilderInterface;

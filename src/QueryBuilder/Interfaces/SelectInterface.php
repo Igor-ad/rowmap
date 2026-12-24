@@ -9,6 +9,7 @@ use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
 interface SelectInterface
 {
     public function select(array|string $fields = '*'): QueryBuilderInterface;
+    public function selectDistinct(array|string $fields = '*'): QueryBuilderInterface;
     public function selectAvg(string $field): QueryBuilderInterface;
     public function selectCount(?string $field = null): QueryBuilderInterface;
     public function selectMax(string $field): QueryBuilderInterface;
