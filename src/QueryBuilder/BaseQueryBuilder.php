@@ -9,6 +9,7 @@ use Autodoctor\Rowmap\Enums\ComparisonOperator;
 use Autodoctor\Rowmap\Enums\SortDirection;
 use Autodoctor\Rowmap\Exception\InvalidQueryException;
 use Autodoctor\Rowmap\QueryBuilder\Concerns\BaseTrait;
+use Closure;
 
 abstract class BaseQueryBuilder implements QueryBuilderInterface
 {
@@ -168,6 +169,42 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
     protected function validateOperator(string $operator): string
     {
         return ComparisonOperator::parse($operator)->value;
+    }
+
+    /** The group is a builder of its own, its placeholders go on from the ones of this query */
+    protected function group(Stage $stage, string $keyword, Closure $conditions): void
+    {
+        $group = new static($this->table);
+        $group->paramNumber = $this->paramNumber;
+        $conditions($group);
+
+        $this->add($stage, sprintf(' %s (%s)', $keyword, $group->groupSql()));
+        $this->paramNumber = $group->paramNumber;
+        $this->params = [...$this->params, ...$group->params];
+    }
+
+    private function groupSql(): string
+    {
+        foreach (Stage::cases() as $stage) {
+            if ($stage !== Stage::Where && $stage !== Stage::WhereConditions && isset($this->parts[$stage->value])) {
+                throw new InvalidQueryException(
+                    sprintf(
+                        'A group takes only conditions, it cannot have %s.',
+                        $stage->clauseName(),
+                    )
+                );
+            }
+        }
+
+        if ($this->parts === []) {
+            throw new InvalidQueryException('A group needs at least one condition.');
+        }
+
+        $this->assertSinglesOnce();
+        $this->assertClausesFit();
+        ksort($this->parts);
+
+        return substr(implode('', array_merge(...$this->parts)), strlen(' WHERE '));
     }
 
     /**

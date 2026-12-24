@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.11.0]
+
+- **Added** condition groups in brackets: `whereGroup()`, `andWhereGroup()`, `orWhereGroup()`.
+
 ## [0.10.1]
 
 - **Fixed** `create()` looks the new row up by `Model::KEY`, not by `id`. A key set in the model is used as it is.

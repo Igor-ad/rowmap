@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\QueryBuilder\Interfaces;
 
 use Autodoctor\Rowmap\QueryBuilder\QueryBuilderInterface;
+use Closure;
 
 interface FilterInterface
 {
@@ -17,6 +18,12 @@ interface FilterInterface
     public function whereIsNotNull(string $field): QueryBuilderInterface;
     public function andIsNullWhere(string $field): QueryBuilderInterface;
     public function andIsNotNullWhere(string $field): QueryBuilderInterface;
+    /** @param Closure(FilterInterface): mixed $conditions */
+    public function whereGroup(Closure $conditions): QueryBuilderInterface;
+    /** @param Closure(FilterInterface): mixed $conditions */
+    public function andWhereGroup(Closure $conditions): QueryBuilderInterface;
+    /** @param Closure(FilterInterface): mixed $conditions */
+    public function orWhereGroup(Closure $conditions): QueryBuilderInterface;
     public function whereExists(string $subQuery): QueryBuilderInterface;
     public function whereNotExists(string $subQuery): QueryBuilderInterface;
     public function whereMultiFilterEqual(array $filters = []): QueryBuilderInterface;

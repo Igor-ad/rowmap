@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.10.1-green)
+![Release](https://img.shields.io/badge/Release_0.11.0-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -211,6 +211,23 @@ Repeated `orderBy` and `groupBy` make a list (`ORDER BY a, b`). `SELECT`, `INSER
 `WHERE` and `LIMIT` can stand only once, a second one throws `InvalidQueryException` when the SQL is assembled. A builder can
 also start from raw SQL and continue with the fluent calls:
 `$connection->query('users', 'SELECT u.* FROM users u')->limit(1)`.
+
+### Condition groups
+
+`whereGroup`, `andWhereGroup` and `orWhereGroup` put the conditions of a closure in brackets:
+
+```php
+$builder->select()->from()
+    ->where('age', '>', 18)
+    ->andWhereGroup(fn(FilterInterface $group) => $group
+        ->where('role', '=', 'admin')
+        ->orWhere('role', '=', 'editor'));
+
+// ... WHERE `users`.`age` > :param1 AND (`users`.`role` = :param2 OR `users`.`role` = :param3);
+```
+
+Inside a group the first condition is `where*`, the next ones are `and*` and `or*`. A group can hold another group.
+An empty group, or anything but conditions in it, throws `InvalidQueryException`.
 
 ### Raw SQL and the fluent syntax
 
@@ -624,6 +641,7 @@ A model that does not extend `Model` and only implements `ModelInterface` has to
 |---|---|
 | Selection | `select()`, `select($fields)`<br>`selectJoin($joinTable, $field)`<br>`selectCount()`, `selectCount($field)`<br>`selectSum($field)`, `selectAvg($field)`, `selectMin($field)`, `selectMax($field)`<br>`from()`, `from($table)` |
 | Conditions | `where($field, $operator, $value)`, `andWhere($field, $operator, $value)`, `orWhere($field, $operator, $value)`<br>`whereNot($field, $operator, $value)`, `andNotWhere($field, $operator, $value)` |
+| Condition groups | `whereGroup($conditions)`, `andWhereGroup($conditions)`, `orWhereGroup($conditions)` |
 | Conditions with `NULL` | `whereIsNull($field)`, `whereIsNotNull($field)`<br>`andIsNullWhere($field)`, `andIsNotNullWhere($field)` |
 | Conditions with a list | `whereIn($field, $params)`, `whereNotIn($field, $params)`<br>`andInWhere($field, $params)`, `andNotInWhere($field, $params)` |
 | Conditions with a range | `whereBetween($field, $from, $to)`, `whereNotBetween($field, $from, $to)`<br>`andBetween($field, $from, $to)`, `andNotBetween($field, $from, $to)`, `orBetween($field, $from, $to)` |
@@ -645,6 +663,7 @@ given ones. The parameters:
 | `$field`, `$joinField` | a column, `'name'` or `'posts.title'` (a table or an alias, then the column); letters, digits and `_` only |
 | `$operator` | `=`, `!=`, `<>`, `>`, `>=`, `<`, `<=` |
 | `$value`, `$from`, `$to`, `$pattern` | a value, it is bound as a parameter: `18`, `'Anna'`, `'%an%'` |
+| `$conditions` | a closure that adds conditions to the group it receives |
 | `$params` | a list for the `*In` methods: `[1, 2, 3]`; a map of columns for `insert` and `update`: `['name' => 'Anna']` |
 | `$rows` | a list of rows for the batch methods: `[['name' => 'Anna'], ['name' => 'Boris']]` |
 | `$key` | the column that finds the row in `updateBatch`: `'id'` |
@@ -660,8 +679,8 @@ Comparison operators: `=`, `!=`, `<>`, `>`, `>=`, `<`, `<=`. Directions of `orde
 
 Limitations:
 
-- Conditions are not grouped with brackets, and `AND` binds tighter than `OR`: `where(a)->orWhere(b)->andWhere(c)`
-  means `a OR (b AND c)`.
+- `AND` binds tighter than `OR`: `where(a)->orWhere(b)->andWhere(c)` means `a OR (b AND c)`, use a condition group
+  for `(a OR b) AND c`.
 - After `selfJoin()` name the columns with their alias (`'child.id'`): a plain name still points to the table.
 - `whereLike()` takes a pattern: `%` and `_` in a text typed by a user work as wildcards too.
 - The related models come in the order the database returns them.

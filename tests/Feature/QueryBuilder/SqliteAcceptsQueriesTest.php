@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\Tests\Feature\QueryBuilder;
 
+use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\FilterGroupTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\FilterTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\GroupTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\JoinTest;
@@ -26,7 +27,14 @@ final class SqliteAcceptsQueriesTest extends TestCase
     {
         $cases = [];
 
-        $classes = [SelectTest::class, FilterTest::class, JoinTest::class, GroupTest::class, WriteTest::class];
+        $classes = [
+            SelectTest::class,
+            FilterTest::class,
+            FilterGroupTest::class,
+            JoinTest::class,
+            GroupTest::class,
+            WriteTest::class,
+        ];
 
         foreach ($classes as $class) {
             foreach ($class::sharedQueries() as $name => $case) {

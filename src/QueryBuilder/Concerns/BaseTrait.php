@@ -9,6 +9,7 @@ trait BaseTrait
     use Aggregate;
     use Filter;
     use FilterBetween;
+    use FilterGroup;
     use FilterIn;
     use FilterLike;
     use FilterHaving;
