@@ -15,5 +15,5 @@ interface SelectInterface
     public function selectMin(string $field): QueryBuilderInterface;
     public function selectSum(string $field): QueryBuilderInterface;
     public function selectJoin(string $joinTable, string $field): QueryBuilderInterface;
-    public function from(?string $table = null): QueryBuilderInterface;
+    public function from(): QueryBuilderInterface;
 }

@@ -2,6 +2,11 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.12.0]
+
+- **Added** table aliases: `'users as u'` in `make()`, `query()` and the joins, only for `SELECT`.
+- **Removed** the parameter of `from()`: the table is named in `make()`.
+
 ## [0.11.0]
 
 - **Added** condition groups in brackets: `whereGroup()`, `andWhereGroup()`, `orWhereGroup()`.

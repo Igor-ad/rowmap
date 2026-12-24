@@ -87,7 +87,7 @@ final class FilterTest extends SharedQueryTestCase
             'operator' => [fn() => self::users()->where('id', '=>', 1)],
             'field' => [fn() => self::users()->where('id` = 1 --', '=', 1)],
             'direction' => [fn() => self::users()->orderBy('id', 'ASC; DROP')],
-            'table' => [fn() => self::users()->from('us ers')],
+            'table' => [fn() => self::$builderClass::make('us ers')],
             'insert key' => [fn() => self::table()->insert(['a`b' => 1])],
             'alias' => [fn() => self::table()->select(["id AS a'b"])],
         ];

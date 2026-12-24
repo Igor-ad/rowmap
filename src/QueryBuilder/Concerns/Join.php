@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
+use Autodoctor\Rowmap\Exception\InvalidQueryException;
 use Autodoctor\Rowmap\QueryBuilder\Stage;
 
 trait Join
 {
     private function baseJoin(string $joinTable, string $joinField, string $operator, string $field): self
     {
+        [$name, $alias] = $this->parseTable($joinTable);
         $validOperator = $this->validateOperator($operator);
         $this->add(Stage::Join, sprintf(
             ' %s ON %s %s %s',
-            $this->quote($joinTable),
-            $this->column($joinField, $joinTable),
+            $this->quoteTable($name, $alias),
+            $this->column($joinField, $alias ?? $name),
             $validOperator,
             $this->column($field),
         ));
@@ -48,13 +50,19 @@ trait Join
 
     public function crossJoin(string $joinTable): self
     {
-        $this->add(Stage::Join, ' CROSS JOIN ' . $this->quote($joinTable));
+        $this->add(Stage::Join, ' CROSS JOIN ' . $this->quoteTable(...$this->parseTable($joinTable)));
 
         return $this;
     }
 
     public function selfJoin(string $tableAlias1, string $tableAlias2): self
     {
+        if ($this->alias !== null) {
+            throw new InvalidQueryException(
+                'selfJoin() names the table itself, it cannot have an alias before.'
+            );
+        }
+
         $this->add(Stage::Join, sprintf(
             ' %s, %s %s',
             $this->quote($tableAlias1),

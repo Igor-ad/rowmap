@@ -26,15 +26,19 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
     /** @var Stage[] */
     private array $clauses = [];
 
+    protected readonly string $table;
+
+    protected readonly ?string $alias;
+
     /**
      * @param ParamDTO[] $params
      */
     public function __construct(
-        protected readonly string $table,
+        private readonly string $tableReference,
         private readonly string $rawSql = '',
         protected array $params = [],
     ) {
-        $this->identifier($table);
+        [$this->table, $this->alias] = $this->parseTable($tableReference);
     }
 
     public static function make(string $table, string $sql = ''): static
@@ -104,6 +108,15 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
 
     protected function addOperation(Operation $operation, string $sql): void
     {
+        if ($this->alias !== null && $operation !== Operation::Select) {
+            throw new InvalidQueryException(
+                sprintf(
+                    'A table alias works only with SELECT, the %s query cannot have it.',
+                    $operation->keyword(),
+                )
+            );
+        }
+
         $this->operation = $operation;
         $this->clauses = $this->clausesOf($operation);
         $this->add(Stage::Operation, $sql);
@@ -174,7 +187,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
     /** The group is a builder of its own, its placeholders go on from the ones of this query */
     protected function group(Stage $stage, string $keyword, Closure $conditions): void
     {
-        $group = new static($this->table);
+        $group = new static($this->tableReference);
         $group->paramNumber = $this->paramNumber;
         $conditions($group);
 
@@ -230,12 +243,27 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
     }
 
     /**
-     * 'name' belongs to $table (the builder's table by default), 'posts.title' names its own table.
+     * @return array{string, ?string} the name and the alias: 'users' or 'users as u'
+     */
+    protected function parseTable(string $reference): array
+    {
+        [$name, $alias] = preg_split('/\s+as\s+/i', $reference, 2) + [1 => null];
+
+        return [$this->identifier($name), $alias === null ? null : $this->identifier($alias)];
+    }
+
+    protected function quoteTable(string $name, ?string $alias): string
+    {
+        return $this->quote($name) . ($alias === null ? '' : ' AS ' . $this->quote($alias));
+    }
+
+    /**
+     * 'name' belongs to $table (the builder's table or its alias by default), 'posts.title' names its own table.
      */
     protected function column(string $field, ?string $table = null): string
     {
         $parts = explode('.', $field, 2);
-        [$table, $field] = count($parts) === 2 ? $parts : [$table ?? $this->table, $field];
+        [$table, $field] = count($parts) === 2 ? $parts : [$table ?? $this->alias ?? $this->table, $field];
 
         return $this->quote($table) . '.' . $this->quote($field);
     }

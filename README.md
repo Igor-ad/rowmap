@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.11.0-green)
+![Release](https://img.shields.io/badge/Release_0.12.0-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -228,6 +228,25 @@ $builder->select()->from()
 
 Inside a group the first condition is `where*`, the next ones are `and*` and `or*`. A group can hold another group.
 An empty group, or anything but conditions in it, throws `InvalidQueryException`.
+
+### Table aliases
+
+A table gets an alias as `'users as u'` in `make()`, `query()` and the joins. With it a table can be joined to itself:
+
+```php
+$connection->query('users as u')
+    ->select(['name', 'manager.name as managerName'])
+    ->from()
+    ->leftJoin('users as manager', 'id', '=', 'managerId');
+```
+
+```sql
+SELECT `u`.`name`, `manager`.`name` AS `managerName` FROM `users` AS `u`
+LEFT JOIN `users` AS `manager` ON `manager`.`id` = `u`.`managerId`;
+```
+
+Plain names of columns belong to the alias, so name other columns with the alias too (`'u.id'`, not `'users.id'`).
+An alias works only with `SELECT`: `insert`, `update` and `delete` throw `InvalidQueryException`.
 
 ### Raw SQL and the fluent syntax
 
@@ -639,7 +658,7 @@ A model that does not extend `Model` and only implements `ModelInterface` has to
 
 | Group | Methods |
 |---|---|
-| Selection | `select()`, `select($fields)`<br>`selectJoin($joinTable, $field)`<br>`selectCount()`, `selectCount($field)`<br>`selectSum($field)`, `selectAvg($field)`, `selectMin($field)`, `selectMax($field)`<br>`from()`, `from($table)` |
+| Selection | `select()`, `select($fields)`<br>`selectJoin($joinTable, $field)`<br>`selectCount()`, `selectCount($field)`<br>`selectSum($field)`, `selectAvg($field)`, `selectMin($field)`, `selectMax($field)`<br>`from()` |
 | Conditions | `where($field, $operator, $value)`, `andWhere($field, $operator, $value)`, `orWhere($field, $operator, $value)`<br>`whereNot($field, $operator, $value)`, `andNotWhere($field, $operator, $value)` |
 | Condition groups | `whereGroup($conditions)`, `andWhereGroup($conditions)`, `orWhereGroup($conditions)` |
 | Conditions with `NULL` | `whereIsNull($field)`, `whereIsNotNull($field)`<br>`andIsNullWhere($field)`, `andIsNotNullWhere($field)` |
@@ -672,7 +691,7 @@ given ones. The parameters:
 | `$direction` | `'ASC'` or `'DESC'` in any case (`orderBy`); `SortDirection` in `getPage` |
 | `$limit`, `$offset` | numbers: `limit(10)`, `limit(10, 20)` |
 | `$subQuery`, `$expressions` | raw SQL, not checked: never put user input there |
-| `$joinTable`, `$table`, `$groupByTable`, `$tableAlias1`, `$tableAlias2`, `$alias`, `$indexField`, `$indexName` | a name of a table, an alias or an index: letters, digits and `_` |
+| `$table`, `$joinTable`, `$groupByTable`, `$tableAlias1`, `$tableAlias2`, `$alias`, `$indexField`, `$indexName` | a name of a table, an alias or an index: letters, digits and `_`; `$table` and `$joinTable` also take `'users as u'` |
 
 A condition starts with `where*`, continues with `and*` or `or*` (only the combinations of the table exist).
 Comparison operators: `=`, `!=`, `<>`, `>`, `>=`, `<`, `<=`. Directions of `orderBy` are `ASC` and `DESC` in any case.

@@ -25,9 +25,9 @@ trait Select
         return $this;
     }
 
-    public function from(?string $table = null): self
+    public function from(): self
     {
-        $this->add(Stage::From, ' FROM ' . $this->quote($table ?? $this->table));
+        $this->add(Stage::From, ' FROM ' . $this->quoteTable($this->table, $this->alias));
 
         return $this;
     }

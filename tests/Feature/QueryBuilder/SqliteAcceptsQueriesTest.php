@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\Tests\Feature\QueryBuilder;
 
+use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\AliasTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\FilterGroupTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\FilterTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\GroupTest;
@@ -31,6 +32,7 @@ final class SqliteAcceptsQueriesTest extends TestCase
             SelectTest::class,
             FilterTest::class,
             FilterGroupTest::class,
+            AliasTest::class,
             JoinTest::class,
             GroupTest::class,
             WriteTest::class,

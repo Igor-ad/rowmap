@@ -16,7 +16,6 @@ final class SelectTest extends SharedQueryTestCase
                 "SELECT `users`.`id`, `users`.`name` AS `title` FROM `users`"],
             'raw fields' => [fn() => self::table()->select('id, age + 1 AS next')->from(),
                 'SELECT id, age + 1 AS next FROM `users`'],
-            'other table' => [fn() => self::table()->select()->from('posts'), 'SELECT * FROM `posts`'],
             'count all' => [fn() => self::table()->selectCount()->from(), 'SELECT COUNT(*) FROM `users`'],
             'count field' => [fn() => self::table()->selectCount('id')->from(),
                 'SELECT COUNT(`users`.`id`) FROM `users`'],
