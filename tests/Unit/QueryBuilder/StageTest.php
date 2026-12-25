@@ -143,7 +143,7 @@ final class StageTest extends TestCase
     public static function partsAddedTwice(): array
     {
         return [
-            'two SELECT' => [fn() => self::users()->select()->selectCount(), 'SELECT, INSERT, UPDATE or DELETE'],
+            'two SELECT' => [fn() => self::users()->select()->selectDistinct(), 'SELECT, INSERT, UPDATE or DELETE'],
             'SELECT and DELETE' => [fn() => self::users()->select()->delete(), 'SELECT, INSERT, UPDATE or DELETE'],
             'INSERT and UPDATE' => [
                 fn() => self::users()->insert(['name' => 'a'])->update(['name' => 'b']),

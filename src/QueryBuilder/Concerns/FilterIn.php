@@ -67,7 +67,10 @@ trait FilterIn
 
     public function andNotInWhere(string $field, array|string $params, ?Closure $select = null): self
     {
-        $this->add(Stage::WhereConditions, ' AND' . $this->filterNotIn(field: $field, params: $params, select: $select));
+        $this->add(
+            Stage::WhereConditions,
+            ' AND' . $this->filterNotIn(field: $field, params: $params, select: $select),
+        );
 
         return $this;
     }

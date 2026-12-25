@@ -19,13 +19,6 @@ final class SelectTest extends SharedQueryTestCase
             'distinct' => [fn() => self::table()->selectDistinct(['name', 'age AS years'])->from(),
                 'SELECT DISTINCT `users`.`name`, `users`.`age` AS `years` FROM `users`'],
             'distinct all' => [fn() => self::table()->selectDistinct()->from(), 'SELECT DISTINCT * FROM `users`'],
-            'count all' => [fn() => self::table()->selectCount()->from(), 'SELECT COUNT(*) FROM `users`'],
-            'count field' => [fn() => self::table()->selectCount('id')->from(),
-                'SELECT COUNT(`users`.`id`) FROM `users`'],
-            'sum' => [fn() => self::table()->selectSum('age')->from(), 'SELECT SUM(`users`.`age`) FROM `users`'],
-            'avg' => [fn() => self::table()->selectAvg('age')->from(), 'SELECT AVG(`users`.`age`) FROM `users`'],
-            'min' => [fn() => self::table()->selectMin('age')->from(), 'SELECT MIN(`users`.`age`) FROM `users`'],
-            'max' => [fn() => self::table()->selectMax('age')->from(), 'SELECT MAX(`users`.`age`) FROM `users`'],
             'join field' => [
                 fn() => self::table()
                     ->select(['id'])

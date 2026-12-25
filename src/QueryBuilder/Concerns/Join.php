@@ -10,8 +10,12 @@ use Closure;
 
 trait Join
 {
-    private function baseJoin(string $joinTable, string|Closure $joinField, ?string $operator = null, ?string $field = null): self
-    {
+    private function baseJoin(
+        string $joinTable,
+        string|Closure $joinField,
+        ?string $operator = null,
+        ?string $field = null,
+    ): self {
         [$name, $alias] = $this->parseTable($joinTable);
         $on = match (true) {
             $joinField instanceof Closure && $operator === null && $field === null
@@ -31,24 +35,36 @@ trait Join
         return $this;
     }
 
-    public function join(string $joinTable, string|Closure $joinField, ?string $operator = null, ?string $field = null): self
-    {
+    public function join(
+        string $joinTable,
+        string|Closure $joinField,
+        ?string $operator = null,
+        ?string $field = null,
+    ): self {
         $this->add(Stage::Join, ' JOIN');
         $this->baseJoin($joinTable, $joinField, $operator, $field);
 
         return $this;
     }
 
-    public function leftJoin(string $joinTable, string|Closure $joinField, ?string $operator = null, ?string $field = null): self
-    {
+    public function leftJoin(
+        string $joinTable,
+        string|Closure $joinField,
+        ?string $operator = null,
+        ?string $field = null,
+    ): self {
         $this->add(Stage::Join, ' LEFT JOIN');
         $this->baseJoin($joinTable, $joinField, $operator, $field);
 
         return $this;
     }
 
-    public function rightJoin(string $joinTable, string|Closure $joinField, ?string $operator = null, ?string $field = null): self
-    {
+    public function rightJoin(
+        string $joinTable,
+        string|Closure $joinField,
+        ?string $operator = null,
+        ?string $field = null,
+    ): self {
         $this->add(Stage::Join, ' RIGHT JOIN');
         $this->baseJoin($joinTable, $joinField, $operator, $field);
 

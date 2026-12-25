@@ -5,13 +5,21 @@ declare(strict_types=1);
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
 use Autodoctor\Rowmap\QueryBuilder\Operation;
+use Autodoctor\Rowmap\QueryBuilder\Stage;
 
 trait Aggregate
 {
-    private function selectAggregate(string $aggregate, ?string $field = null): self
+    /** Joins the list of SELECT when there is one, starts it otherwise */
+    private function selectAggregate(string $aggregate, ?string $field, ?string $alias): self
     {
-        $fieldString = $this->aggregateWithFieldString($aggregate, $field);
-        $this->addOperation(Operation::Select, "SELECT $fieldString");
+        $fieldString = $this->aggregateWithFieldString($aggregate, $field)
+            . ($alias === null ? '' : ' AS ' . $this->quote($alias));
+
+        if ($this->operation === Operation::Select) {
+            $this->add(Stage::Columns, ", $fieldString");
+        } else {
+            $this->addOperation(Operation::Select, "SELECT $fieldString");
+        }
 
         return $this;
     }
@@ -23,28 +31,28 @@ trait Aggregate
         return "$aggregate($fieldString)";
     }
 
-    public function selectAvg(string $field): self
+    public function selectAvg(string $field, ?string $alias = null): self
     {
-        return $this->selectAggregate('AVG', $field);
+        return $this->selectAggregate('AVG', $field, $alias);
     }
 
-    public function selectCount(?string $field = null): self
+    public function selectCount(?string $field = null, ?string $alias = null): self
     {
-        return $this->selectAggregate('COUNT', $field);
+        return $this->selectAggregate('COUNT', $field, $alias);
     }
 
-    public function selectMax(string $field): self
+    public function selectMax(string $field, ?string $alias = null): self
     {
-        return $this->selectAggregate('MAX', $field);
+        return $this->selectAggregate('MAX', $field, $alias);
     }
 
-    public function selectMin(string $field): self
+    public function selectMin(string $field, ?string $alias = null): self
     {
-        return $this->selectAggregate('MIN', $field);
+        return $this->selectAggregate('MIN', $field, $alias);
     }
 
-    public function selectSum(string $field): self
+    public function selectSum(string $field, ?string $alias = null): self
     {
-        return $this->selectAggregate('SUM', $field);
+        return $this->selectAggregate('SUM', $field, $alias);
     }
 }

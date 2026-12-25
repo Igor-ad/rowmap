@@ -144,6 +144,24 @@ abstract class IntegrationTestCase extends TestCase
         $this->assertSame([23], $this->numbers($this->table()->selectAvg('age')->from()));
     }
 
+    public function testAggregatesInOneQuery(): void
+    {
+        $builder = $this->table()->selectMin('age', 'youngest')->selectMax('age', 'oldest')->from();
+
+        $this->assertEquals([['youngest' => 20, 'oldest' => 30]], $this->connection->fetchAssoc($builder));
+    }
+
+    public function testUnion(): void
+    {
+        $builder = $this->table()->select(['name'])->from()
+            ->where('id', '=', 1)
+            ->unionAll('users', fn($users) => $users->select(['name'])->where('id', '>', 1))
+            ->orderBy('name', 'desc')
+            ->limit(2);
+
+        $this->assertSame(['Clara', 'Boris'], array_column($this->connection->fetchAssoc($builder), 'name'));
+    }
+
     public function testGroupingAndHaving(): void
     {
         $builder = $this->table()->select(['age'])->from()->groupBy('age')->havingCount('id', '>', 1);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\Tests\Feature\QueryBuilder;
 
+use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\AggregateTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\AliasTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\FilterGroupTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\FilterTest;
@@ -11,6 +12,7 @@ use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\GroupTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\JoinTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\SelectTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\SubQueryTest;
+use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\UnionTest;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\SQLite\QueryBuilderTest as SqliteCases;
 use Autodoctor\Rowmap\Tests\Unit\QueryBuilder\WriteTest;
 use Closure;
@@ -31,7 +33,9 @@ final class SqliteAcceptsQueriesTest extends TestCase
 
         $classes = [
             SelectTest::class,
+            AggregateTest::class,
             SubQueryTest::class,
+            UnionTest::class,
             FilterTest::class,
             FilterGroupTest::class,
             AliasTest::class,

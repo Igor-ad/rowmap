@@ -37,6 +37,7 @@ enum Operation
                 Stage::WhereConditions,
                 Stage::Group,
                 Stage::Having,
+                Stage::Union,
                 Stage::Order,
                 Stage::Limit,
             ],

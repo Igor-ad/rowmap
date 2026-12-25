@@ -53,6 +53,8 @@ readonly class Paginator
         $firstId = $items->first()?->$key;
         $lastId = $items->last()?->$key;
 
+        [$minimumId, $maximumId] = $withBounds ? $this->bounds($filters) : [null, null];
+
         return new Page(
             $items,
             Meta::forItems(
@@ -61,8 +63,8 @@ readonly class Paginator
                 $perPage,
                 $backward ? $this->existsBeyond($direction->after(), $lastId, $beforeId, $filters) : $hasMore,
                 $backward ? $hasMore : $this->existsBeyond($direction->before(), $firstId, $afterId, $filters),
-                $withBounds ? $this->bound('selectMin', $filters) : null,
-                $withBounds ? $this->bound('selectMax', $filters) : null,
+                $minimumId,
+                $maximumId,
             ),
         );
     }
@@ -96,12 +98,15 @@ readonly class Paginator
         return [$backward ? array_reverse($models) : $models, $hasMore];
     }
 
-    private function bound(string $aggregate, array $filters): int|string|null
+    /** @return array{int|string|null, int|string|null} */
+    private function bounds(array $filters): array
     {
-        $builder = $this->query()->$aggregate($this->modelClass::KEY)->from();
+        $key = $this->modelClass::KEY;
+        $builder = $this->query()->selectMin($key, 'minimum')->selectMax($key, 'maximum')->from();
         $this->addConditions($builder, '>', null, $filters);
+        $row = $this->connection->fetchAssoc($builder)[0];
 
-        return $this->connection->fetchValue($builder);
+        return [$row['minimum'], $row['maximum']];
     }
 
     /** One row more than the page: it tells whether there is another page */

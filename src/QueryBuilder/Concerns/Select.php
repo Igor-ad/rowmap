@@ -6,6 +6,7 @@ namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
 use Autodoctor\Rowmap\QueryBuilder\Operation;
 use Autodoctor\Rowmap\QueryBuilder\Stage;
+use Closure;
 
 trait Select
 {
@@ -36,6 +37,20 @@ trait Select
     public function from(): self
     {
         $this->add(Stage::From, ' FROM ' . $this->quoteTable($this->table, $this->alias));
+
+        return $this;
+    }
+
+    public function union(string $table, Closure $select): self
+    {
+        $this->add(Stage::Union, ' UNION ' . $this->unionMember($table, $select));
+
+        return $this;
+    }
+
+    public function unionAll(string $table, Closure $select): self
+    {
+        $this->add(Stage::Union, ' UNION ALL ' . $this->unionMember($table, $select));
 
         return $this;
     }

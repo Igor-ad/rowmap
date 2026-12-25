@@ -8,7 +8,7 @@ is no unit of work and no change tracking.
 ![Supported PHP Versions](https://img.shields.io/badge/PHP-8.4,%208.5-blue)
 ![Databases](https://img.shields.io/badge/DB-MySQL,%20SQLite,%20PostgreSQL-blue)
 ![Tests coverage](https://img.shields.io/badge/Coverage-100%25-green)
-![Release](https://img.shields.io/badge/Release_0.16.0-green)
+![Release](https://img.shields.io/badge/Release_0.17.0-green)
 
 - **Query builder** with a fluent syntax close to Laravel. Values are always bound as parameters, names are
   validated.
@@ -46,6 +46,8 @@ Some of them may come in later versions, see the [Roadmap](#roadmap).
   - [Comparing columns](#comparing-columns)
   - [Subqueries](#subqueries)
   - [Several conditions of a join](#several-conditions-of-a-join)
+  - [Aggregates](#aggregates)
+  - [Union](#union)
   - [Table aliases](#table-aliases)
   - [Raw SQL and the fluent syntax](#raw-sql-and-the-fluent-syntax)
   - [Safety](#safety)
@@ -295,6 +297,43 @@ $connection->query('users')->select()->from()
 ```sql
 SELECT * FROM `users` LEFT JOIN `posts` ON `posts`.`userId` = `users`.`id` AND `posts`.`title` = :param1;
 ```
+
+### Aggregates
+
+Several aggregates and ordinary columns go into one query, the second argument names the column of the result:
+
+```php
+$connection->query('users')
+    ->selectMin('age', 'youngest')
+    ->selectMax('age', 'oldest')
+    ->from();
+
+$connection->query('users')
+    ->select(['role'])
+    ->selectCount(alias: 'total')
+    ->from()
+    ->groupBy('role');
+```
+
+Write `select()` before the aggregates.
+
+### Union
+
+`union()` and `unionAll()` take a table and a closure with `select()`:
+
+```php
+$connection->query('users')->select(['name'])->from()
+    ->union('admins', fn($admins) => $admins->select(['name']))
+    ->orderBy('name')
+    ->limit(10);
+```
+
+```sql
+SELECT `users`.`name` FROM `users` UNION SELECT `admins`.`name` FROM `admins` ORDER BY `name` ASC LIMIT 10;
+```
+
+`orderBy` and `limit` of the main query belong to the whole result, the closure cannot have them. After a union
+`orderBy` takes a column of the result without a table.
 
 ### Table aliases
 
@@ -725,7 +764,7 @@ A model that does not extend `Model` and only implements `ModelInterface` has to
 
 | Group | Methods |
 |---|---|
-| Selection | `select()`, `select($fields)`<br>`selectDistinct()`, `selectDistinct($fields)`<br>`selectJoin($joinTable, $field)`<br>`selectCount()`, `selectCount($field)`<br>`selectSum($field)`, `selectAvg($field)`, `selectMin($field)`, `selectMax($field)`<br>`from()` |
+| Selection | `select()`, `select($fields)`<br>`selectDistinct()`, `selectDistinct($fields)`<br>`union($table, $select)`, `unionAll($table, $select)`<br>`selectJoin($joinTable, $field)`<br>`selectCount()`, `selectCount($field)`<br>`selectSum($field)`, `selectAvg($field)`, `selectMin($field)`, `selectMax($field)`<br>every aggregate also takes `$alias`<br>`from()` |
 | Conditions | `where($field, $operator, $value)`, `andWhere($field, $operator, $value)`, `orWhere($field, $operator, $value)`<br>`whereNot($field, $operator, $value)`, `andNotWhere($field, $operator, $value)`, `orNotWhere($field, $operator, $value)`<br>`whereColumn($field, $operator, $otherField)`, `andWhereColumn($field, $operator, $otherField)`, `orWhereColumn($field, $operator, $otherField)` |
 | Condition groups | `whereGroup($conditions)`, `andWhereGroup($conditions)`, `orWhereGroup($conditions)` |
 | Conditions with `NULL` | `whereIsNull($field)`, `whereIsNotNull($field)`<br>`andIsNullWhere($field)`, `andIsNotNullWhere($field)`<br>`orIsNullWhere($field)`, `orIsNotNullWhere($field)` |

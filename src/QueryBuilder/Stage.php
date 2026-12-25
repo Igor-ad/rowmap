@@ -20,9 +20,10 @@ enum Stage: int
     case WhereConditions = 7; // The next conditions with AND or OR
     case Group = 8;
     case Having = 9;
-    case Order = 10;
-    case Limit = 11; // LIMIT with OFFSET, OFFSET always follows LIMIT
-    case Conflict = 12; // What UPSERT does with a row whose key exists
+    case Union = 10; // ORDER BY and LIMIT after it belong to the whole result
+    case Order = 11;
+    case Limit = 12; // LIMIT with OFFSET, OFFSET always follows LIMIT
+    case Conflict = 13; // What UPSERT does with a row whose key exists
 
     public function clauseName(): string
     {
@@ -35,6 +36,7 @@ enum Stage: int
             self::Where, self::WhereConditions => 'WHERE',
             self::Group => 'GROUP BY',
             self::Having => 'HAVING',
+            self::Union => 'UNION',
             self::Order => 'ORDER BY',
             self::Limit => 'LIMIT',
             self::Conflict => 'UPSERT',

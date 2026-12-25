@@ -21,6 +21,9 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
 
     private array $parts = [];
 
+    /** @var array<array{string, string}> the field and the direction */
+    private array $order = [];
+
     private ?Operation $operation = null;
 
     /** @var Stage[] */
@@ -56,6 +59,7 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
     public function orderBy(string $field, string $direction = 'ASC'): self
     {
         $direction = SortDirection::parse($direction)->value;
+        $this->order[] = [$field, $direction];
         $this->addToList(Stage::Order, ' ORDER BY ', $this->column($field) . ' ' . $direction);
 
         return $this;
@@ -88,9 +92,38 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
         }
 
         $parts = $this->parts;
+
+        if (isset($parts[Stage::Union->value], $parts[Stage::Order->value])) {
+            $parts[Stage::Order->value] = [$this->orderOfResult()];
+        }
+
         ksort($parts);
 
         return $this->rawSql . implode('', array_merge(...$parts)) . ';';
+    }
+
+    /** MySQL and PostgreSQL do not know the tables of the selects after UNION, only the columns of the result */
+    private function orderOfResult(): string
+    {
+        $items = array_map(
+            function (array $item): string {
+                [$field, $direction] = $item;
+
+                if (str_contains($field, '.')) {
+                    throw new InvalidQueryException(
+                        sprintf(
+                            "ORDER BY after UNION takes a column of the result without a table, '%s' given.",
+                            $field,
+                        )
+                    );
+                }
+
+                return $this->quote($field) . ' ' . $direction;
+            },
+            $this->order,
+        );
+
+        return ' ORDER BY ' . implode(', ', $items);
     }
 
     protected function addParam(mixed $value): string
@@ -186,7 +219,14 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
 
     protected function group(Stage $stage, string $keyword, Closure $conditions): void
     {
-        $this->add($stage, sprintf(' %s (%s)', $keyword, $this->conditionsSql($this->tableReference, $conditions)));
+        $this->add(
+            $stage,
+            sprintf(
+                ' %s (%s)',
+                $keyword,
+                $this->conditionsSql($this->tableReference, $conditions),
+            ),
+        );
     }
 
     /** The conditions of the closure without the leading WHERE */
@@ -220,6 +260,30 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
         }
 
         return $this->embed($subQuery);
+    }
+
+    protected function unionMember(string $tableReference, Closure $select): string
+    {
+        $member = $this->nested($tableReference);
+        $member->from();
+        $select($member);
+
+        if ($member->operation !== Operation::Select) {
+            throw new InvalidQueryException('A select of a union needs select().');
+        }
+
+        foreach ([Stage::Union, Stage::Order, Stage::Limit] as $stage) {
+            if (isset($member->parts[$stage->value])) {
+                throw new InvalidQueryException(
+                    sprintf(
+                        'A select of a union cannot have %s, add it to the main query.',
+                        $stage->clauseName(),
+                    )
+                );
+            }
+        }
+
+        return $this->embed($member);
     }
 
     private function embed(self $subQuery): string

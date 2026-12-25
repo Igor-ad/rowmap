@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.17.0]
+
+- **Added** several aggregates and columns in one query, every aggregate takes an alias.
+- **Added** `union()` and `unionAll()`.
+- **Changed** `getPage(withBounds: true)` gets both bounds in one query.
+
 ## [0.16.0]
 
 - **Added** several conditions of `ON`: the joins also take a table and a closure.
