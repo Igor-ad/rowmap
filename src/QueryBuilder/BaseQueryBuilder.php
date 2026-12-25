@@ -186,11 +186,18 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
 
     protected function group(Stage $stage, string $keyword, Closure $conditions): void
     {
-        $group = $this->nested($this->tableReference);
-        $conditions($group);
+        $this->add($stage, sprintf(' %s (%s)', $keyword, $this->conditionsSql($this->tableReference, $conditions)));
+    }
 
-        $this->add($stage, sprintf(' %s (%s)', $keyword, $group->groupSql()));
-        $this->takeParamsOf($group);
+    /** The conditions of the closure without the leading WHERE */
+    protected function conditionsSql(string $tableReference, Closure $conditions): string
+    {
+        $builder = $this->nested($tableReference);
+        $conditions($builder);
+        $sql = $builder->groupSql();
+        $this->takeParamsOf($builder);
+
+        return $sql;
     }
 
     protected function subQuery(string $tableReference, Closure $conditions): string
@@ -199,6 +206,24 @@ abstract class BaseQueryBuilder implements QueryBuilderInterface
         $subQuery->select('1')->from();
         $conditions($subQuery);
 
+        return $this->embed($subQuery);
+    }
+
+    protected function selectingSubQuery(string $tableReference, Closure $select): string
+    {
+        $subQuery = $this->nested($tableReference);
+        $subQuery->from();
+        $select($subQuery);
+
+        if ($subQuery->operation !== Operation::Select) {
+            throw new InvalidQueryException('A subquery in a list needs select().');
+        }
+
+        return $this->embed($subQuery);
+    }
+
+    private function embed(self $subQuery): string
+    {
         $sql = substr($subQuery->getSql(), 0, -strlen(';'));
         $this->takeParamsOf($subQuery);
 

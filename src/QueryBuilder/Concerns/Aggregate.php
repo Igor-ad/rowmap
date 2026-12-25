@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
-use Autodoctor\Rowmap\QueryBuilder\Stage;
+use Autodoctor\Rowmap\QueryBuilder\Operation;
 
 trait Aggregate
 {
     private function selectAggregate(string $aggregate, ?string $field = null): self
     {
         $fieldString = $this->aggregateWithFieldString($aggregate, $field);
-        $this->add(Stage::Operation, "SELECT $fieldString");
+        $this->addOperation(Operation::Select, "SELECT $fieldString");
 
         return $this;
     }

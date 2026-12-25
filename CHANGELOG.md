@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.16.0]
+
+- **Added** several conditions of `ON`: the joins also take a table and a closure.
+- **Added** subqueries in lists: every `*In*` method also takes a table and a closure with `select()`.
+- **Fixed** `selectCount()`, `selectSum()` and the other aggregates are checked like `select()`.
+
 ## [0.15.0]
 
 - **Added** subqueries built by the builder: every `*Exists*` method also takes a table and a closure.

@@ -4,26 +4,34 @@ declare(strict_types=1);
 
 namespace Autodoctor\Rowmap\QueryBuilder\Concerns;
 
+use Autodoctor\Rowmap\Exception\InvalidQueryException;
 use Autodoctor\Rowmap\QueryBuilder\Stage;
+use Closure;
 
 trait Join
 {
-    private function baseJoin(string $joinTable, string $joinField, string $operator, string $field): self
+    private function baseJoin(string $joinTable, string|Closure $joinField, ?string $operator = null, ?string $field = null): self
     {
         [$name, $alias] = $this->parseTable($joinTable);
-        $validOperator = $this->validateOperator($operator);
-        $this->add(Stage::Join, sprintf(
-            ' %s ON %s %s %s',
-            $this->quoteTable($name, $alias),
-            $this->column($joinField, $alias ?? $name),
-            $validOperator,
-            $this->column($field),
-        ));
+        $on = match (true) {
+            $joinField instanceof Closure && $operator === null && $field === null
+                => $this->conditionsSql($joinTable, $joinField),
+            is_string($joinField) && $operator !== null && $field !== null => sprintf(
+                '%s %s %s',
+                $this->column($joinField, $alias ?? $name),
+                $this->validateOperator($operator),
+                $this->column($field),
+            ),
+            default => throw new InvalidQueryException(
+                'A join takes either a column, an operator and a column, or a closure.'
+            ),
+        };
+        $this->add(Stage::Join, sprintf(' %s ON %s', $this->quoteTable($name, $alias), $on));
 
         return $this;
     }
 
-    public function join(string $joinTable, string $joinField, string $operator, string $field): self
+    public function join(string $joinTable, string|Closure $joinField, ?string $operator = null, ?string $field = null): self
     {
         $this->add(Stage::Join, ' JOIN');
         $this->baseJoin($joinTable, $joinField, $operator, $field);
@@ -31,7 +39,7 @@ trait Join
         return $this;
     }
 
-    public function leftJoin(string $joinTable, string $joinField, string $operator, string $field): self
+    public function leftJoin(string $joinTable, string|Closure $joinField, ?string $operator = null, ?string $field = null): self
     {
         $this->add(Stage::Join, ' LEFT JOIN');
         $this->baseJoin($joinTable, $joinField, $operator, $field);
@@ -39,7 +47,7 @@ trait Join
         return $this;
     }
 
-    public function rightJoin(string $joinTable, string $joinField, string $operator, string $field): self
+    public function rightJoin(string $joinTable, string|Closure $joinField, ?string $operator = null, ?string $field = null): self
     {
         $this->add(Stage::Join, ' RIGHT JOIN');
         $this->baseJoin($joinTable, $joinField, $operator, $field);

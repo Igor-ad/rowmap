@@ -52,12 +52,18 @@ interface FilterInterface
     public function andNotBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
     public function orBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
     public function orNotBetween(string $field, mixed $from, mixed $to): QueryBuilderInterface;
-    public function whereIn(string $field, array $params): QueryBuilderInterface;
-    public function whereNotIn(string $field, array $params): QueryBuilderInterface;
-    public function andInWhere(string $field, array $params): QueryBuilderInterface;
-    public function andNotInWhere(string $field, array $params): QueryBuilderInterface;
-    public function orInWhere(string $field, array $params): QueryBuilderInterface;
-    public function orNotInWhere(string $field, array $params): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $select */
+    public function whereIn(string $field, array|string $params, ?Closure $select = null): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $select */
+    public function whereNotIn(string $field, array|string $params, ?Closure $select = null): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $select */
+    public function andInWhere(string $field, array|string $params, ?Closure $select = null): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $select */
+    public function andNotInWhere(string $field, array|string $params, ?Closure $select = null): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $select */
+    public function orInWhere(string $field, array|string $params, ?Closure $select = null): QueryBuilderInterface;
+    /** @param Closure(QueryBuilderInterface): mixed|null $select */
+    public function orNotInWhere(string $field, array|string $params, ?Closure $select = null): QueryBuilderInterface;
     public function whereLike(string $field, string $pattern): QueryBuilderInterface;
     public function whereNotLike(string $field, string $pattern): QueryBuilderInterface;
     public function andLikeWhere(string $field, string $pattern): QueryBuilderInterface;

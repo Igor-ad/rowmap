@@ -18,6 +18,11 @@ final class SubQueryTest extends SharedQueryTestCase
         $titled = fn(string $title) => fn(QueryBuilderInterface $posts) => $posts->where('title', '=', $title);
         $byTitle = 'SELECT 1 FROM `posts` WHERE `posts`.`title` = ';
 
+        $authors = fn(string $title) => fn(QueryBuilderInterface $posts) => $posts
+            ->select(['userId'])
+            ->where('title', '=', $title);
+        $ids = 'SELECT `posts`.`userId` FROM `posts` WHERE `posts`.`title` = ';
+
         return [
             'params go on around the subquery' => [
                 fn() => self::users()->where('age', '>', 18)
@@ -52,6 +57,32 @@ final class SubQueryTest extends SharedQueryTestCase
                 . ' WHERE `p`.`userId` = `u`.`id` AND (`author`.`age` > :param1 OR `p`.`title` = :param2))',
                 [1, 'x'],
             ],
+            'every list method' => [
+                fn() => self::users()->whereIn('id', 'posts', $authors('a'))
+                    ->andInWhere('id', 'posts', $authors('b'))
+                    ->andNotInWhere('id', 'posts', $authors('c'))
+                    ->orInWhere('id', 'posts', $authors('d'))
+                    ->orNotInWhere('id', 'posts', $authors('e')),
+                "SELECT * FROM `users` WHERE `users`.`id` IN ($ids:param1) AND `users`.`id` IN ($ids:param2)"
+                . " AND `users`.`id` NOT IN ($ids:param3) OR `users`.`id` IN ($ids:param4)"
+                . " OR `users`.`id` NOT IN ($ids:param5)",
+                ['a', 'b', 'c', 'd', 'e'],
+            ],
+            'not in an aggregate' => [
+                fn() => self::users()->whereNotIn('age', 'users as u', fn($q) => $q->selectMax('age')),
+                'SELECT * FROM `users` WHERE `users`.`age` NOT IN (SELECT MAX(`u`.`age`) FROM `users` AS `u`)',
+            ],
+            'several conditions of a join' => [
+                fn() => self::users()
+                    ->leftJoin('posts as p', fn($on) => $on
+                        ->whereColumn('userId', '=', 'users.id')
+                        ->andWhere('title', '=', 'News')
+                        ->orWhere('id', '=', 1))
+                    ->where('age', '>', 18),
+                'SELECT * FROM `users` LEFT JOIN `posts` AS `p` ON `p`.`userId` = `users`.`id`'
+                . ' AND `p`.`title` = :param1 OR `p`.`id` = :param2 WHERE `users`.`age` > :param3',
+                ['News', 1, 18],
+            ],
             'a subquery inside a subquery' => [
                 fn() => self::users()->whereExists('posts', fn($posts) => $posts
                     ->where('id', '>', 0)
@@ -68,6 +99,12 @@ final class SubQueryTest extends SharedQueryTestCase
         return [
             'second select' => [fn() => self::users()->whereExists('posts', fn($posts) => $posts->select())],
             'write' => [fn() => self::users()->whereExists('posts', fn($posts) => $posts->delete())],
+            'no select in a list' => [fn() => self::users()->whereIn('id', 'posts', fn($posts) => $posts)],
+            'a table without a closure' => [fn() => self::users()->whereIn('id', 'posts')],
+            'values with a closure' => [fn() => self::users()->whereIn('id', [1], fn($posts) => $posts)],
+            'a join without an operator' => [fn() => self::users()->join('posts', 'userId')],
+            'a join with a closure and more' => [fn() => self::users()->join('posts', fn($on) => $on, '=')],
+            'a join without conditions' => [fn() => self::users()->join('posts', fn($on) => $on)],
             'table' => [fn() => self::users()->whereExists('po sts', fn($posts) => $posts)],
         ];
     }
